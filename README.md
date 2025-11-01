@@ -104,4 +104,4 @@ If you found Terminal-Bench useful, please cite us as:
       title={Terminal-Bench: A Benchmark for AI Agents in Terminal Environments}, 
       url={https://github.com/laude-institute/terminal-bench}, 
       author={The Terminal-Bench Team}, year={2025}, month={Apr}} 
-```
+```# terminal-bench-1
