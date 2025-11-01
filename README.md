@@ -105,3 +105,4 @@ If you found Terminal-Bench useful, please cite us as:
       url={https://github.com/laude-institute/terminal-bench}, 
       author={The Terminal-Bench Team}, year={2025}, month={Apr}} 
 ```# terminal-bench-1
+# terminal-bench-1
