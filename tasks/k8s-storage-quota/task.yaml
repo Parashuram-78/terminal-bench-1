@@ -1,0 +1,48 @@
+instruction: |
+  PersistentVolumeClaims are failing to bind in the `data-processing` namespace of a Kubernetes cluster. New PVCs remain stuck in `Pending` state with resource quota exceeded errors. The namespace appears to have hit storage quota limits, but developers report they should still have capacity based on the original resource allocation plan.
+
+  You have been provided with snapshots of relevant logs and configuration files, located in the `/app` directory. The logs (`pvc-status.json`, `storage-usage.txt`) specifically pertain to the **`data-processing` namespace**. Analyze these files to diagnose the storage quota mismatch and the ResourceQuota configuration error **for the `data-processing` namespace**.
+
+  Required manifest filenames:
+  - `logs/pvc-status.json`
+  - `logs/storage-usage.txt`
+  - `config/resource-quota-data-processing.yaml`
+  - `config/resource-quota-monitoring.yaml`
+  - `config/recommended-quotas.txt`
+
+  Required spec:
+
+  **Part 1: Analysis**
+  1. Analyze `logs/pvc-status.json` to determine the **total storage capacity requested** by all PersistentVolumeClaims in the `data-processing` namespace (sum of all storage requests in Gi).
+  2. Analyze `logs/storage-usage.txt` to determine the **number of PVCs in Pending state** in the `data-processing` namespace.
+  3. Analyze `config/recommended-quotas.txt` to find the **recommended storage quota limit** listed for the `data-processing` namespace.
+  4. Analyze the **ResourceQuota configuration specifically for the `data-processing` namespace** (`config/resource-quota-data-processing.yaml`) to find the **current storage quota limit** configured.
+  5. Create a file named `quota_analysis.txt` containing exactly **four** lines:
+      - Line 1: The total storage requested by all PVCs (as an integer in Gi, e.g., "450").
+      - Line 2: The number of PVCs in Pending state (as an integer).
+      - Line 3: The recommended storage quota limit from step 3 (as a string with unit, e.g., "500Gi").
+      - Line 4: The current incorrect storage quota limit from step 4 (as a string with unit, e.g., "400Gi").
+
+  **Part 2: Remediation**
+  1. Modify the **ResourceQuota configuration file for the `data-processing` namespace** (`config/resource-quota-data-processing.yaml`) to use the **recommended storage quota limit** identified in Part 1, step 3. Update the `requests.storage` field under `spec.hard`. **Do not modify `config/resource-quota-monitoring.yaml`.**
+
+author_name: Terminal Bench
+author_email: aryanhonawar@gmail.com
+difficulty: medium
+category: kubernetes
+tags:
+  - kubernetes
+  - storage
+  - resource-quota
+  - persistentvolume
+  - debugging
+  - SRE
+parser_name: pytest
+max_agent_timeout_sec: 1500
+max_test_timeout_sec: 1200
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 2700
+expert_time_estimate_min: 45
+junior_time_estimate_min: 90
+

@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database-sts
+spec:
+  selector:
+    matchLabels:
+      purpose: database
+  serviceName: "database-svc"
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        purpose: database
+    spec:
+      containers:
+        - name: database
+          image: postgres:13
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_PASSWORD_FILE
+              value: /etc/db-secret/db_password
+          volumeMounts:
+            - name: db-data-claim
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: db-storage
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: db-date-claim
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

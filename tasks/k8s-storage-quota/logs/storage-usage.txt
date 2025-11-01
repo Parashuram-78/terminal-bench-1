@@ -1,0 +1,52 @@
+Namespace Storage Analysis Report
+=================================
+Generated: 2024-03-15 14:30:00 UTC
+Cluster: prod-us-west-2
+
+NAMESPACE: data-processing
+---------------------------
+Total PVCs: 6
+Bound PVCs: 3
+Pending PVCs: 3
+Failed PVCs: 0
+
+Storage Breakdown:
+  Bound Storage:    350Gi
+  Pending Storage:  100Gi
+  Total Requested:  450Gi
+
+Current ResourceQuota Status:
+  Storage Limit:    400Gi
+  Storage Used:     350Gi
+  Storage Available: 50Gi
+
+PVC Details:
+NAME                        STATUS    STORAGE    CLASS
+data-ml-training-01         Bound     100Gi      fast-ssd
+data-ml-training-02         Bound     100Gi      fast-ssd
+data-analytics-cache        Bound     150Gi      standard
+data-warehouse-staging      Pending   50Gi       standard
+data-backup-volume          Pending   30Gi       standard
+temp-processing-scratch     Pending   20Gi       fast-ssd
+
+Quota Exceeded Events:
+  - Event 1: exceeded quota: resource-quota, requested: storage=50Gi, used: storage=350Gi, limited: storage=400Gi
+  - Event 2: exceeded quota: resource-quota, requested: storage=30Gi, used: storage=350Gi, limited: storage=400Gi
+  - Event 3: exceeded quota: resource-quota, requested: storage=20Gi, used: storage=350Gi, limited: storage=400Gi
+
+NAMESPACE: monitoring
+---------------------
+Total PVCs: 2
+Bound PVCs: 2
+Pending PVCs: 0
+Failed PVCs: 0
+
+Storage Breakdown:
+  Bound Storage:    80Gi
+  Total Requested:  80Gi
+
+Current ResourceQuota Status:
+  Storage Limit:    100Gi
+  Storage Used:     80Gi
+  Storage Available: 20Gi
+

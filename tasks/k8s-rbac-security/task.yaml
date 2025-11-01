@@ -1,0 +1,51 @@
+instruction: |
+  A microservices application in namespace "prod-services" is experiencing authorization failures when trying to access Kubernetes API resources. The application pods are unable to list secrets, get configmaps, and create service accounts as required for their operation. Additionally, a monitoring service in namespace "monitoring" needs read-only access to pods and services across all namespaces for observability purposes.
+
+  You have been provided with existing RBAC manifests in `/workspace/manifests` that contain misconfigurations preventing proper authorization. The current setup has incorrect ServiceAccount bindings, overly restrictive Role permissions, and missing ClusterRole configurations for cross-namespace access.
+
+  Required manifest filenames:
+  - `manifests/serviceaccount.yaml`
+  - `manifests/role.yaml`
+  - `manifests/rolebinding.yaml`
+  - `manifests/clusterrole.yaml`
+  - `manifests/clusterrolebinding.yaml`
+  - `manifests/deployment.yaml`
+
+  Required spec:
+
+  **Part 1: Analysis**
+  1. Analyze the current RBAC configuration to identify permission gaps and misconfigurations.
+  2. Determine which ServiceAccount is used by the application deployment in "prod-services" namespace.
+  3. Identify missing permissions for secrets, configmaps, and serviceaccounts resources.
+  4. Create a file named `rbac_analysis.txt` containing exactly **three** lines:
+      - Line 1: The name of the ServiceAccount used by the deployment.
+      - Line 2: The missing resource type that should be added to the Role (alphabetically first if multiple).
+      - Line 3: The namespace where the monitoring ClusterRoleBinding should apply ("all" for cluster-wide).
+
+  **Part 2: Remediation**
+  1. Fix the ServiceAccount in `manifests/serviceaccount.yaml` to be named "app-service-account" in namespace "prod-services".
+  2. Update the Role in `manifests/role.yaml` to include permissions for "secrets", "configmaps", and "serviceaccounts" resources with verbs ["get", "list", "create"].
+  3. Ensure the RoleBinding in `manifests/rolebinding.yaml` correctly binds the ServiceAccount to the Role.
+  4. Configure the ClusterRole in `manifests/clusterrole.yaml` for monitoring with read-only access to "pods" and "services" resources.
+  5. Set up the ClusterRoleBinding in `manifests/clusterrolebinding.yaml` to bind the monitoring ServiceAccount to the ClusterRole.
+  6. Update the Deployment in `manifests/deployment.yaml` to use the correct ServiceAccount name.
+
+author_name: Adzat
+author_email: aryanhonawar@gmail.com
+difficulty: medium
+category: kubernetes
+tags:
+  - rbac
+  - security
+  - serviceaccount
+  - authorization
+  - permissions
+  - debugging
+parser_name: pytest
+max_agent_timeout_sec: 900
+max_test_timeout_sec: 120
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 2400
+expert_time_estimate_min: 40
+junior_time_estimate_min: 80

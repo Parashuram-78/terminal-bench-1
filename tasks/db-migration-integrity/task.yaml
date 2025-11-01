@@ -1,0 +1,83 @@
+instruction: |
+  You are a senior Database Administrator at a large e-commerce company. Your team is migrating a legacy PostgreSQL database to a new schema version (v2.0). The previous DBA left abruptly, and the migration has been failing in production with cryptic errors. The deployment keeps rolling back, and you need to debug and fix the entire migration pipeline before the Monday morning deadline.
+
+  **Current Situation:**
+  The automated migration pipeline is failing with error messages like:
+  - "ERROR: syntax error at or near..." (from migration.sql execution)
+  - "CRITICAL: Data integrity check failed - 3 missing checksums" (from CI/CD pipeline)
+  - "WARNING: Insecure file detected in production deployment" (security scanner)
+  - "ERROR: Database connection failed - invalid configuration" (application logs)
+  - Multiple test failures in the validation suite
+
+  **Your Task:**
+  Debug and fix all issues preventing successful database migration. The system expects:
+  - Valid SQL migration scripts with proper schema definitions and constraints
+  - Verified data integrity through checksums for all critical data files
+  - Secure file permissions on all executable scripts
+  - Properly configured database connection parameters
+  - Working validation and transformation scripts
+  - Safe rollback procedures with transaction handling
+
+  **Available Files:**
+  You have access to migration scripts, data files, configuration files, and validation tools in `/workspace`. Use your debugging skills to identify what's broken and fix it systematically. The tests will verify that all issues are resolved.
+
+  **What You Need to Investigate:**
+  
+  The tests expect the migration pipeline to pass all validations. You'll need to:
+  - Examine the SQL migration scripts for syntax and constraint issues
+  - Check data files for integrity problems (format validation, duplicates, consistency)
+  - Verify security configurations (file permissions, secure defaults)
+  - Review Python scripts for code quality and best practices
+  - Ensure proper transaction handling in rollback procedures
+  - Generate and verify checksums for data integrity
+  - Fix configuration file issues preventing database connections
+
+  **Hints:**
+  - The CI/CD pipeline mentioned "3 missing checksums" - investigate what files need checksums
+  - Security scanners typically flag world-writable files as critical vulnerabilities
+  - Database connection errors often involve misconfigured host/port specifications
+  - SQL foreign key errors occur when referencing non-existent tables or using wrong names
+  - Python best practices include using context managers for file operations
+  - Transaction safety requires BEGIN/COMMIT blocks around destructive operations
+  - Data validation should check for format correctness, uniqueness, and completeness
+
+  **Debugging Approach:**
+  Start by examining files in `/workspace` to understand the migration structure. Look for:
+  - Syntax errors in SQL files
+  - Missing or incorrect configuration values
+  - File permission issues (use `ls -la` or `stat`)
+  - Data quality problems in CSV files
+  - Code quality issues in Python scripts
+
+  The tests will validate that all components work correctly together. Fix issues systematically and verify your changes.
+
+  **Environment:**
+  - Working directory: `/workspace`
+  - Python 3.8+ with standard library available
+  - Standard Unix utilities available (grep, awk, sed, chmod, stat, md5sum)
+  - No actual database server (focus on file-based validation)
+
+author_name: Ankur Shukla
+author_email: ankurshukla@example.com
+difficulty: hard
+category: database-migration
+tags:
+  - database
+  - sql
+  - data-integrity
+  - migration
+  - python
+  - security
+  - validation
+  - checksums
+  - debugging
+  - problem-solving
+parser_name: pytest
+max_agent_timeout_sec: 600
+max_test_timeout_sec: 300
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 4800
+expert_time_estimate_min: 120
+junior_time_estimate_min: 240
+

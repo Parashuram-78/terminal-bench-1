@@ -1,0 +1,53 @@
+instruction: |
+  A web application deployed in namespace "web-app" is experiencing TLS certificate issues with its Ingress configuration. Users are getting SSL certificate errors when accessing the application through the domain "app.example.com". The application has multiple services that need to be properly routed, and the TLS certificate configuration is misconfigured.
+
+  You have been provided with Kubernetes manifests in `/workspace/manifests` that contain errors in the Ingress TLS setup, certificate references, and service routing rules. The current configuration has incorrect TLS secret references, wrong service backend configurations, and missing certificate data.
+
+  Required manifest filenames:
+  - `manifests/ingress.yaml`
+  - `manifests/service-frontend.yaml`
+  - `manifests/service-api.yaml`
+  - `manifests/tls-secret.yaml`
+  - `manifests/deployment-frontend.yaml`
+  - `manifests/deployment-api.yaml`
+
+  Required spec:
+
+  **Part 1: Analysis**
+  1. Analyze the Ingress configuration to identify TLS and routing misconfigurations.
+  2. Examine the TLS secret to determine certificate issues.
+  3. Verify service backend configurations and port mappings.
+  4. Create a file named `ingress_analysis.txt` containing exactly **four** lines:
+      - Line 1: The current (incorrect) TLS secret name referenced in the Ingress.
+      - Line 2: The service name that should handle requests to path "/api".
+      - Line 3: The port number that the frontend service should expose.
+      - Line 4: The hostname configured in the Ingress rules.
+
+  **Part 2: Remediation**
+  1. Fix the TLS secret in `manifests/tls-secret.yaml` to be named "app-tls-cert" with valid base64-encoded certificate data.
+  2. Update the Ingress in `manifests/ingress.yaml` to reference the correct TLS secret name.
+  3. Configure proper routing rules: "/" path to frontend service, "/api" path to api service.
+  4. Ensure the frontend service in `manifests/service-frontend.yaml` exposes port 80 and targets port 8080.
+  5. Ensure the api service in `manifests/service-api.yaml` exposes port 80 and targets port 3000.
+  6. Verify deployments use correct labels matching service selectors.
+
+author_name: Adzat
+author_email: aryanhonawar@gmail.com
+difficulty: medium
+category: kubernetes
+tags:
+  - ingress
+  - tls
+  - ssl
+  - certificates
+  - routing
+  - debugging
+  - networking
+parser_name: pytest
+max_agent_timeout_sec: 900
+max_test_timeout_sec: 120
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 2400
+expert_time_estimate_min: 40
+junior_time_estimate_min: 80

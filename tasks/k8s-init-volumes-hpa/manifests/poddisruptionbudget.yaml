@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend-budget
+  namespace: production
+spec:
+  minAvailable: 3
+  selector:
+    matchLabels:
+      app: frontend
+      tier: backend
+

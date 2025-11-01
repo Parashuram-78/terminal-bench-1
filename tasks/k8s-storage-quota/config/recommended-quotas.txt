@@ -1,0 +1,14 @@
+Kubernetes Namespace Resource Quota Recommendations
+===================================================
+Environment: Production
+Region: us-west-2
+Last Updated: 2024-Q1
+
+Namespace Quotas
+----------------
+
+data-processing: 500Gi
+monitoring: 100Gi
+development: 200Gi
+staging: 300Gi
+

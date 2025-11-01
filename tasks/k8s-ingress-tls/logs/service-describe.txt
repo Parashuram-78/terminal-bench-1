@@ -1,0 +1,16 @@
+Name:              web-service
+Namespace:         production
+Labels:            app=web-app
+                   tier=frontend
+Annotations:       <none>
+Selector:          app=web-app
+Type:              ClusterIP
+IP Family Policy:  SingleStack
+IP Families:       IPv4
+IP:                10.100.200.50
+IPs:               10.100.200.50
+Port:              http  8080/TCP
+TargetPort:        8080/TCP
+Endpoints:         10.244.1.10:8080,10.244.1.11:8080,10.244.2.12:8080
+Session Affinity:  None
+Events:            <none>

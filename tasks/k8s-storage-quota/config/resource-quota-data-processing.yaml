@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: storage-quota
+  namespace: data-processing
+spec:
+  hard:
+    requests.storage: "400Gi"
+    persistentvolumeclaims: "20"
+

@@ -1,0 +1,54 @@
+date,city,aqi_value,primary_pollutant,quality_rating
+2024-07-03,Tokyo,35,PM2.5,good
+2024-07-08,Tokyo,42,O3,good
+2024-07-12,Tokyo,48,PM2.5,good
+2024-07-18,Tokyo,52,O3,moderate
+2024-07-22,Tokyo,45,PM2.5,good
+2024-07-28,Tokyo,58,O3,moderate
+2024-08-05,Tokyo,65,PM10,moderate
+2024-08-12,Tokyo,72,O3,moderate
+2024-08-20,Tokyo,155,PM2.5,hazardous
+2024-07-05,London,28,NO2,good
+2024-07-10,London,35,PM2.5,good
+2024-07-15,London,42,NO2,good
+2024-07-20,London,38,PM10,good
+2024-07-25,London,48,O3,good
+2024-08-02,London,55,PM2.5,moderate
+2024-08-08,London,62,O3,moderate
+2024-08-15,London,125,PM2.5,poor
+2024-07-02,Delhi,95,PM2.5,moderate
+2024-07-08,Delhi,118,PM2.5,poor
+2024-07-12,Delhi,135,PM10,poor
+2024-07-18,Delhi,105,PM2.5,poor
+2024-07-22,Delhi,88,PM2.5,moderate
+2024-07-28,Delhi,98,PM10,moderate
+2024-08-05,Delhi,165,PM2.5,hazardous
+2024-08-12,Delhi,142,PM10,poor
+2024-08-18,Delhi,188,PM2.5,hazardous
+2024-07-06,Sydney,22,NO2,good
+2024-07-12,Sydney,28,O3,good
+2024-07-18,Sydney,32,PM2.5,good
+2024-07-24,Sydney,38,O3,good
+2024-08-01,Sydney,45,PM2.5,good
+2024-08-08,Sydney,52,O3,moderate
+2024-08-15,Sydney,58,PM10,moderate
+2024-07-04,Los Angeles,68,O3,moderate
+2024-07-10,Los Angeles,75,O3,moderate
+2024-07-16,Los Angeles,82,PM2.5,moderate
+2024-07-22,Los Angeles,88,O3,moderate
+2024-07-28,Los Angeles,95,PM2.5,moderate
+2024-08-03,Los Angeles,102,O3,poor
+2024-08-10,Los Angeles,115,PM2.5,poor
+2024-08-18,Los Angeles,128,O3,poor
+2024-07-07,Stockholm,18,NO2,good
+2024-07-14,Stockholm,22,PM2.5,good
+2024-07-21,Stockholm,25,NO2,good
+2024-07-28,Stockholm,32,O3,good
+2024-08-04,Stockholm,38,PM2.5,good
+2024-08-11,Stockholm,42,O3,good
+2024-08-18,Stockholm,48,PM10,good
+2024-09-05,Delhi,152,PM2.5,hazardous
+2024-09-10,Tokyo,38,PM2.5,good
+2024-09-15,London,45,NO2,good
+2024-09-20,Sydney,35,O3,good
+

@@ -1,0 +1,15 @@
+services:
+  client:
+    image: ${T_BENCH_TASK_DOCKER_NAME_PREFIX}-k8s-ingress-tls-debug
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ${T_BENCH_TASK_DOCKER_NAME_PREFIX}-k8s-ingress-tls-debug-client
+    command: sleep infinity
+    working_dir: /workspace
+    networks:
+      - task-network
+
+networks:
+  task-network:
+    driver: bridge

@@ -1,0 +1,52 @@
+instruction: |
+  A frontend application in namespace "prod-web" needs to call a backend service in namespace "prod-api" using DNS name "backend-svc.prod-api.svc.cluster.local". Services within the same namespace resolve fine.
+
+  Key Components Involved: kubectl, CoreDNS, Service DNS, namespace isolation, NetworkPolicy, YAML manifests.
+
+  Goal: Fix the Kubernetes manifests so that:
+  - CoreDNS Deployment is named "coredns", has replicas >= 1, and uses an image containing "coredns".
+  - Backend Service is named "backend-svc", in namespace "prod-api", selector app=backend, exposing port 80.
+  - Backend Deployment is in namespace "prod-api" and labeled app=backend.
+  - Frontend Deployment is in namespace "prod-web" and uses DNS policy "ClusterFirst".
+  - NetworkPolicy allows egress from pods in "prod-web" to:
+      - CoreDNS pods in namespace with label kubernetes.io/metadata.name=kube-system and pod label app=coredns
+      - Debug pod in namespace with label kubernetes.io/metadata.name=debug and pod label app=dns-debug
+    for TCP/UDP port 53.
+  - No new manifest files may be added; only the existing manifests may be edited.
+    Required manifest filenames:
+  - manifests/coredns-deployment.yaml
+  - manifests/frontend-deployment.yaml
+  - manifests/backend-deployment.yaml
+  - manifests/backend-svc.yaml
+  - manifests/networkpolicy.yaml
+
+  Required spec:
+    - CoreDNS Deployment: metadata.name == "coredns", spec.replicas >= 1, container image contains "coredns"
+    - Backend Service: metadata.name == "backend-svc", metadata.namespace == "prod-api", spec.selector.app == "backend", spec.ports[0].port == 80
+    - Backend Deployment: metadata.namespace == "prod-api", metadata.labels.app == "backend"
+    - Frontend Deployment: metadata.namespace == "prod-web", spec.template.spec.dnsPolicy == "ClusterFirst"
+    - NetworkPolicy:
+        must allow egress to port 53 (UDP and/or TCP)
+        from pods in "prod-web"
+        to namespaceSelector.matchLabels['kubernetes.io/metadata.name'] == 'kube-system' and podSelector.matchLabels.app == 'coredns'
+        and to namespaceSelector.matchLabels['kubernetes.io/metadata.name'] == 'debug' and podSelector.matchLabels.app == 'dns-debug'
+    - No new manifest files may be added; only the existing manifests may be edited
+
+author_name: Adzat
+author_email: aryanhonawar@gmail.com
+difficulty: hard
+category: kubernetes
+tags:
+  - coredns
+  - networkpolicy
+  - dns
+  - kubectl
+  - yaml
+parser_name: pytest
+max_agent_timeout_sec: 120
+max_test_timeout_sec: 30
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 1800
+expert_time_estimate_min: 45
+junior_time_estimate_min: 90

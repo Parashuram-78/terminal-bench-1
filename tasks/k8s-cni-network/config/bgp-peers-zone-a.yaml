@@ -1,0 +1,12 @@
+apiVersion: projectcalico.org/v3
+kind: BGPConfiguration
+metadata:
+  name: zone-a-peers
+spec:
+  logSeverityScreen: Info
+  nodeToNodeMeshEnabled: false
+  asNumber: 64512
+  bgpPeers:
+    - peerIP: 169.254.1.1
+      asNumber: 64512
+      nodeSelector: topology.kubernetes.io/zone == 'us-east-1a'

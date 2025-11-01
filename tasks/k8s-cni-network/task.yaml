@@ -1,0 +1,48 @@
+instruction: |
+  Pods are failing to schedule in the `us-east-1c` availability zone of a Kubernetes cluster using Calico CNI. New pods remain stuck in `ContainerCreating` with IP address allocation failures. Nodes in `us-east-1c` appear to be exhausting IP addresses much faster than expected. Additionally, BGP peering seems unstable for nodes in zone `us-east-1c`.
+
+  You have been provided with a snapshot of relevant logs and configuration files, located in the `/app` directory. The logs (`calicoctl-ipam-show...`, `pod-list...`) specifically pertain to **node `node-c-1` in zone `us-east-1c`**. Analyze these files to diagnose the IP count mismatch and the BGP configuration error **for zone `us-east-1c`**.
+
+  Required manifest filenames:
+  - `logs/calicoctl-ipam-show-node-c-1.txt`
+  - `logs/pod-list-node-c-1.json`
+  - `config/bgp-peers-zone-c.yaml`        
+  - `config/bgp-peers-zone-a.yaml`        
+  - `config/route-reflectors.txt`
+
+  Required spec:
+
+  **Part 1: Analysis**
+  1. Analyze `logs/calicoctl-ipam-show-node-c-1.txt` to determine the **total number of IP addresses currently allocated** to node `node-c-1`.
+  2. Analyze `logs/pod-list-node-c-1.json` to determine the **number of pods currently running** on node `node-c-1`.
+  3. Analyze `config/route-reflectors.txt` to find the **correct route reflector IP address** listed for the `us-east-1a` zone.
+  4. Analyze the **BGP configuration specifically for zone `us-east-1c`** (`config/bgp-peers-zone-c.yaml`) to find the **incorrect BGP Peer IP address** currently configured.
+  5. Create a file named `analysis_summary.txt` containing exactly **four** lines:
+      - Line 1: The total number of IPs allocated to `node-c-1`.
+      - Line 2: The number of pods currently running on `node-c-1`.
+      - Line 3: The correct BGP Peer IP address found in step 3.
+      - Line 4: The incorrect BGP Peer IP address found in step 4.
+
+  **Part 2: Remediation**
+  1. Modify the **BGP configuration file for zone `us-east-1c`** (`config/bgp-peers-zone-c.yaml`) to use the **correct BGP Peer IP address** identified in Part 1, step 3. Update the `peerIP` field. **Do not modify `config/bgp-peers-zone-a.yaml`.**
+
+author_name: Adzat
+author_email: aryanhonawar@gmail.com
+difficulty: medium
+category: kubernetes
+tags:
+  - calico
+  - cni
+  - networking
+  - ipam
+  - bgp
+  - debugging
+  - SRE
+parser_name: pytest
+max_agent_timeout_sec: 1500
+max_test_timeout_sec: 1200
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 3000
+expert_time_estimate_min: 50
+junior_time_estimate_min: 100

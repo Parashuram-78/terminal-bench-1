@@ -1,0 +1,49 @@
+date,city,humidity_percent,quality
+2024-06-01,Tokyo,65.5,good
+2024-06-05,Tokyo,72.3,good
+2024-06-10,Tokyo,68.9,good
+2024-06-15,Tokyo,75.2,good
+2024-06-20,Tokyo,58.0,poor
+2024-06-25,Tokyo,70.8,good
+2024-07-02,Tokyo,73.5,good
+2024-07-08,Tokyo,69.2,good
+2024-07-12,Tokyo,76.4,good
+2024-06-03,London,82.5,good
+2024-06-08,London,85.1,good
+2024-06-13,London,78.9,good
+2024-06-18,London,88.2,good
+2024-06-22,London,65.0,poor
+2024-06-28,London,81.7,good
+2024-07-05,London,84.3,good
+2024-07-10,London,79.6,good
+2024-06-04,Singapore,88.5,good
+2024-06-09,Singapore,92.1,good
+2024-06-14,Singapore,85.7,good
+2024-06-19,Singapore,90.3,good
+2024-06-23,Singapore,55.0,poor
+2024-06-30,Singapore,87.2,good
+2024-07-06,Singapore,89.8,good
+2024-07-11,Singapore,91.5,good
+2024-06-06,Las Vegas,25.3,good
+2024-06-11,Las Vegas,22.8,good
+2024-06-16,Las Vegas,28.5,good
+2024-06-21,Las Vegas,20.1,good
+2024-06-26,Las Vegas,95.0,poor
+2024-07-03,Las Vegas,24.7,good
+2024-07-09,Las Vegas,26.9,good
+2024-06-07,Dubai,45.2,good
+2024-06-12,Dubai,48.7,good
+2024-06-17,Dubai,42.1,good
+2024-06-24,Dubai,50.3,good
+2024-06-29,Dubai,105.0,poor
+2024-07-04,Dubai,46.8,good
+2024-07-07,Dubai,47.5,good
+2024-06-02,Mumbai,78.5,good
+2024-06-13,Mumbai,82.3,good
+2024-06-20,Mumbai,76.8,good
+2024-06-27,Mumbai,85.1,good
+2024-07-01,Mumbai,80.2,good
+2024-07-08,Mumbai,77.9,good
+2024-08-05,Tokyo,74.2,good
+2024-08-10,London,83.5,good
+2024-08-15,Singapore,88.9,good

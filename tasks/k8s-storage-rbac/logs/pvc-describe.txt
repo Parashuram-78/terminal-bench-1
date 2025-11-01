@@ -1,0 +1,18 @@
+Name:          db-storage-database-sts-0
+Namespace:     production
+StorageClass:  fast-storage
+Status:        Pending
+Volume:        
+Labels:        app=database
+Annotations:   volume.beta.kubernetes.io/storage-provisioner: ebs.csi.aws.com
+               volume.kubernetes.io/storage-provisioner: ebs.csi.aws.com
+Finalizers:    [kubernetes.io/pvc-protection]
+Capacity:      
+Access Modes:  
+VolumeMode:    Filesystem
+Used By:       database-sts-0
+Events:
+  Type     Reason              Age                From                         Message
+  ----     ------              ----               ----                         -------
+  Warning  ProvisioningFailed  2m (x25 over 2h)  ebs.csi.aws.com_ebs-csi-controller-7b8f9d4c5d-xyz  failed to provision volume with StorageClass "fast-storage": rpc error: code = InvalidArgument desc = Could not create volume: InvalidStorageClass.NotFound: The specified storage class fast-storage does not exist
+  Normal   ExternalProvisioning 1m (x26 over 2h)  persistentvolume-controller  waiting for a volume to be created, either by external provisioner "kubernetes.io/invalid-provisioner" or manually created by system administrator

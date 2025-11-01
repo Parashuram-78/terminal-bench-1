@@ -1,0 +1,31 @@
+{
+    "cluster_name": "prod-cluster-01",
+    "recommended_replicas": 3,
+    "nodes": [
+        {
+            "name": "node-1",
+            "capacity": {
+                "memory": 5368709120,
+                "cpu": 2000
+            }
+        },
+        {
+            "name": "node-2",
+            "capacity": {
+                "memory": 5368709120,
+                "cpu": 2000
+            }
+        },
+        {
+            "name": "node-3",
+            "capacity": {
+                "memory": 5368709120,
+                "cpu": 2000
+            }
+        }
+    ],
+    "storage_class": {
+        "name": "fast-ssd",
+        "type": "local"
+    }
+}

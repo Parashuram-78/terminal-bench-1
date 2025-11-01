@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: app-tier
+                    operator: In
+                    values:
+                      - backend
+      containers:
+        - name: app
+          image: nginx
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+          resources:
+            requests:
+              cpu: "0.2"
+              memory: "128MB"

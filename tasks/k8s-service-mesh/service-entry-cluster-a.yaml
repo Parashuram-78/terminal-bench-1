@@ -1,0 +1,23 @@
+apiVersion: networking.istio.io/v1beta1
+kind: ServiceEntry
+metadata:
+  name: cluster-a-services
+  namespace: istio-system
+spec:
+  hosts:
+    - "*.cluster-a.global"
+  location: MESH_INTERNAL
+  ports:
+    - number: 443
+      name: https
+      protocol: HTTPS
+    - number: 80
+      name: http
+      protocol: HTTP
+  resolution: NONE
+  endpoints:
+    - address: 10.0.1.50
+      labels:
+        topology.istio.io/network: cluster-a-old
+      ports:
+        https: 15443

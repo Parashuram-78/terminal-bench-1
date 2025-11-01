@@ -1,0 +1,52 @@
+instruction: |
+  A database StatefulSet in the `production` namespace is failing to start with pods stuck in `Pending` state. The application requires persistent storage and specific RBAC permissions to access Kubernetes secrets for database credentials. Initial investigation shows that the PersistentVolumeClaim is stuck in `Pending` status, and the ServiceAccount appears to lack proper permissions.
+
+  You have been provided with diagnostic logs and manifest files in the `/app` directory. These files contain output from `kubectl` commands showing the current state of the StatefulSet, PVC status, RBAC configuration, and storage class details. The cluster uses dynamic provisioning with a custom StorageClass.
+
+  Required filenames:
+  - `logs/statefulset-describe.txt`
+  - `logs/pvc-describe.txt`
+  - `logs/serviceaccount-describe.txt`
+  - `manifests/statefulset.yaml`
+  - `manifests/clusterrole.yaml`
+  - `manifests/storageclass.yaml`
+
+  Required spec:
+
+  **Part 1: Analysis**
+  1. Analyze `logs/statefulset-describe.txt` to determine the **current ServiceAccount name** being used by the StatefulSet.
+  2. Analyze `logs/pvc-describe.txt` to determine the **StorageClass name** that is causing the PVC to remain pending.
+  3. Analyze `logs/serviceaccount-describe.txt` to identify the **missing RBAC permission** that the ServiceAccount lacks (look for access denied errors).
+  4. Analyze `manifests/storageclass.yaml` to extract the **provisioner name** from the broken StorageClass configuration.
+  5. Create a file named `analysis_report.txt` containing exactly **four** lines:
+      - Line 1: The current ServiceAccount name from the StatefulSet.
+      - Line 2: The problematic StorageClass name from the PVC.
+      - Line 3: The missing RBAC permission (resource type) that needs to be granted.
+      - Line 4: The correct provisioner name that should be used in the StorageClass.
+
+  **Part 2: Remediation**
+  1. Modify the **ClusterRole configuration** (`manifests/clusterrole.yaml`) to add the **missing RBAC permission** identified in Part 1, step 3. Add the required resource to the `spec.rules[0].resources` array.
+  2. Modify the **StorageClass configuration** (`manifests/storageclass.yaml`) to use the **correct provisioner** `kubernetes.io/aws-ebs`. Update the `provisioner` field.
+  3. **Do not modify** `manifests/statefulset.yaml`.
+
+author_name: Adzzat
+author_email: aryanhonawar@gmail.com
+difficulty: medium
+category: kubernetes
+tags:
+  - kubernetes
+  - storage
+  - rbac
+  - statefulset
+  - pvc
+  - permissions
+  - debugging
+  - SRE
+parser_name: pytest
+max_agent_timeout_sec: 600
+max_test_timeout_sec: 60
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 1800
+expert_time_estimate_min: 30
+junior_time_estimate_min: 60

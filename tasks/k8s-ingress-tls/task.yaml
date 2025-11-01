@@ -1,0 +1,51 @@
+instruction: |
+  An NGINX Ingress Controller in a production Kubernetes cluster is experiencing routing failures and TLS certificate errors. External clients attempting to access the web application at `app.example.com` are receiving HTTP 503 errors and certificate validation failures. Internal monitoring shows that the backend service endpoints are healthy, but the Ingress controller cannot properly route traffic to them.
+
+  You have been provided with diagnostic logs and configuration files in the `/app` directory. These files contain output from `kubectl` commands showing the current state of the Ingress resource, Service configuration, TLS Secret, and Ingress controller logs. The cluster uses NGINX Ingress Controller with TLS termination.
+
+  Required filenames:
+  - `logs/ingress-describe.txt`
+  - `logs/service-describe.txt`
+  - `logs/ingress-controller.log`
+  - `config/ingress.yaml`
+  - `config/service.yaml`
+  - `config/tls-secret.yaml`
+
+  Required spec:
+
+  **Part 1: Analysis**
+  1. Analyze `logs/ingress-describe.txt` to determine the **current backend service name** configured in the Ingress resource.
+  2. Analyze `logs/service-describe.txt` to determine the **correct service name** that actually exists in the cluster.
+  3. Analyze `logs/ingress-controller.log` to identify the **port number** that is causing routing failures (look for "no endpoints available" errors).
+  4. Analyze `config/tls-secret.yaml` to extract the **TLS certificate common name (CN)** from the certificate data.
+  5. Create a file named `analysis_report.txt` containing exactly **four** lines:
+      - Line 1: The incorrect backend service name from the Ingress resource.
+      - Line 2: The correct service name that should be used.
+      - Line 3: The incorrect backend port number causing the routing failure.
+      - Line 4: The TLS certificate CN (Common Name).
+
+  **Part 2: Remediation**
+  1. Modify the **Ingress configuration** (`config/ingress.yaml`) to use the **correct backend service name** identified in Part 1, step 2. Update the `spec.rules[0].http.paths[0].backend.service.name` field.
+  2. Modify the **Ingress configuration** (`config/ingress.yaml`) to use the **correct backend port** which should be **8080**. Update the `spec.rules[0].http.paths[0].backend.service.port.number` field.
+  3. **Do not modify** `config/service.yaml` or `config/tls-secret.yaml`.
+
+author_name: Adzzat
+author_email: aryanhonawar@gmail.com
+difficulty: medium
+category: kubernetes
+tags:
+  - kubernetes
+  - ingress
+  - tls
+  - nginx
+  - networking
+  - debugging
+  - SRE
+parser_name: pytest
+max_agent_timeout_sec: 600
+max_test_timeout_sec: 60
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 1800
+expert_time_estimate_min: 30
+junior_time_estimate_min: 60

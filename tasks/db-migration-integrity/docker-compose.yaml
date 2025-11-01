@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  task:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /workspace
+    volumes:
+      - ./tests:/tests:ro
+    environment:
+      - DEBIAN_FRONTEND=noninteractive
+

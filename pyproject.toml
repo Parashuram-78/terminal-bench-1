@@ -70,5 +70,8 @@ build-backend = "uv_build"
 module-name = "terminal_bench"
 module-root = ""
 
+[tool.uv.workspace]
+members = []
+
 [tool.ty.src]
 include = ["terminal_bench"]

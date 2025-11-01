@@ -1,0 +1,106 @@
+{
+    "items": [
+        {
+            "metadata": {
+                "name": "data-ml-training-01",
+                "namespace": "data-processing"
+            },
+            "spec": {
+                "resources": {
+                    "requests": {
+                        "storage": "100Gi"
+                    }
+                },
+                "storageClassName": "fast-ssd"
+            },
+            "status": {
+                "phase": "Bound"
+            }
+        },
+        {
+            "metadata": {
+                "name": "data-ml-training-02",
+                "namespace": "data-processing"
+            },
+            "spec": {
+                "resources": {
+                    "requests": {
+                        "storage": "100Gi"
+                    }
+                },
+                "storageClassName": "fast-ssd"
+            },
+            "status": {
+                "phase": "Bound"
+            }
+        },
+        {
+            "metadata": {
+                "name": "data-analytics-cache",
+                "namespace": "data-processing"
+            },
+            "spec": {
+                "resources": {
+                    "requests": {
+                        "storage": "150Gi"
+                    }
+                },
+                "storageClassName": "standard"
+            },
+            "status": {
+                "phase": "Bound"
+            }
+        },
+        {
+            "metadata": {
+                "name": "data-warehouse-staging",
+                "namespace": "data-processing"
+            },
+            "spec": {
+                "resources": {
+                    "requests": {
+                        "storage": "50Gi"
+                    }
+                },
+                "storageClassName": "standard"
+            },
+            "status": {
+                "phase": "Pending"
+            }
+        },
+        {
+            "metadata": {
+                "name": "data-backup-volume",
+                "namespace": "data-processing"
+            },
+            "spec": {
+                "resources": {
+                    "requests": {
+                        "storage": "30Gi"
+                    }
+                },
+                "storageClassName": "standard"
+            },
+            "status": {
+                "phase": "Pending"
+            }
+        },
+        {
+            "metadata": {
+                "name": "temp-processing-scratch",
+                "namespace": "data-processing"
+            },
+            "spec": {
+                "resources": {
+                    "requests": {
+                        "storage": "20Gi"
+                    }
+                },
+                "storageClassName": "fast-ssd"
+            },
+            "status": {
+                "phase": "Pending"
+            }
+        }
+    ]
+}

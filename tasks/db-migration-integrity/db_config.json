@@ -1,0 +1,5 @@
+{
+    "host": "localhost:5432",
+    "username": "admin",
+    "password": "secure_password_123"
+}

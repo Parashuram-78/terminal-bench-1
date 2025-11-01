@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-cluster
+spec:
+  selector:
+    matchLabels:
+      app: redis
+  serviceName: "redis-svc"
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.0-alpine
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: redis-data-claim
+              mountPath: /data
+            - name: config
+              mountPath: /usr/local/etc/redis
+          command:
+            - redis-server
+            - /usr/local/etc/redis/redis.conf
+      volumes:
+        - name: config
+          configMap:
+            name: redis-config
+        - name: redis-storage
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-date-claim
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi
+

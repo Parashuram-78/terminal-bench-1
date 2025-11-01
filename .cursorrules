@@ -1,0 +1,1029 @@
+# Terminal-Bench Task Creation - Comprehensive Cursor Rules
+
+## OVERVIEW
+These rules guide the creation of high-quality Terminal-Bench tasks that pass validation on the first attempt. Follow these principles systematically to create tasks that are solvable, testable, and free from common pitfalls.
+
+---
+
+## VALIDATION CHECKLIST (MUST PASS ALL)
+
+### 1. behavior_in_task_description
+**Rule**: Every behavior checked in `tests/test_outputs.py` MUST be explicitly described in `task.yaml`
+- Each test assertion must map to a specific requirement in the task description
+- Document expected values, file paths, output formats, checksums
+- Include all assumptions about the environment or data
+- Example: If test checks `allocated_ips == "60"`, task.yaml must state "determine the total number of IP addresses currently allocated"
+
+### 2. behavior_in_tests
+**Rule**: Every requirement in `task.yaml` MUST have corresponding test coverage in `tests/test_outputs.py`
+- Minimum 6+ tests covering all task.yaml requirements
+- Each paragraph/sentence in task.yaml should map to at least one test
+- Test both positive cases (correct output) and structure/format validation
+- Example: If task.yaml mentions "create analysis_summary.txt with 4 lines", have tests for file existence, line count, and each line's content
+
+### 3. informative_test_docstrings
+**Rule**: Every test function MUST have a descriptive docstring explaining what it validates
+```python
+def test_analysis_summary_allocated_ips(analysis_summary_content):
+    """Checks line 1 of analysis_summary.txt for the correct allocated IP count."""
+    # Test implementation
+```
+- Start with action verb: "Checks", "Verifies", "Validates", "Ensures"
+- Explain WHAT is being tested and WHY it matters
+- Reference specific files, line numbers, or values when relevant
+
+### 4. anti_cheating_measures
+**Rule**: Tasks must require genuine problem-solving, not simple data manipulation
+- ❌ BAD: Agent can grep solution string from a file
+- ❌ BAD: Agent can echo hardcoded values to output
+- ❌ BAD: Agent edits data file directly without computation
+- ✅ GOOD: Use MD5 checksums to verify process was followed
+- ✅ GOOD: Require multiple varied inputs/computations
+- ✅ GOOD: Test for tool usage (e.g., jq, yq, curl were invoked)
+- ✅ GOOD: Validate configuration correctness, not just format
+
+### 5. structured_data_schema
+**Rule**: If output is structured (JSON/YAML/CSV), define exact schema in `task.yaml`
+- Specify field names, data types, required vs optional fields
+- Define ordering requirements if relevant
+- Example: "Create analysis_summary.txt containing exactly 4 lines: Line 1: allocated IP count, Line 2: running pod count, Line 3: correct peer IP, Line 4: incorrect peer IP"
+- If not applicable (task has no structured output), mark as PASS
+
+### 6. pinned_dependencies
+**Rule**: ALL dependencies MUST be pinned to exact versions
+```dockerfile
+FROM python:3.11.9-slim-bullseye  # ✅ Version pinned
+FROM ubuntu:22.04                  # ✅ Version pinned
+apt-get install -y nginx=1.18.0   # ✅ Version pinned
+apt-get install -y jq             # ❌ No version - WRONG
+```
+- Pin base images: `FROM ubuntu:22.04`
+- Pin apt packages: `nginx=1.18.0-1ubuntu1`
+- Pin Python packages in requirements.txt: `pytest==7.4.0`
+- Use `apt-cache madison <package>` to find exact versions
+- Prevents flakiness from dependency updates
+
+### 7. typos
+**Rule**: Zero tolerance for typos in task.yaml, tests, filenames, variable names
+- Run spell-check on all task.yaml content
+- Verify file paths match exactly (case-sensitive)
+- Check variable name consistency across files
+- Common mistakes: `seperator` → `separator`, `occured` → `occurred`
+
+### 8. tests_or_solution_in_image
+**Rule**: Dockerfile MUST NOT contain COPY/ADD for solution.sh, solution.yaml, or tests/
+```dockerfile
+# ❌ FORBIDDEN
+COPY solution.sh /app/
+COPY tests/ /app/tests/
+ADD solution.yaml /workspace/
+
+# ✅ ALLOWED
+COPY logs/data.json /app/logs/
+COPY config/settings.yaml /app/config/
+```
+- Only copy INPUT files (data, configs, manifests with errors)
+- Solution files reveal answers to agent
+
+### 9. test_deps_in_image
+**Rule**: Test dependencies MUST NOT be in Dockerfile, they belong in `run-tests.sh`
+```dockerfile
+# ❌ FORBIDDEN in Dockerfile
+RUN apt-get install -y python3-pytest
+RUN pip install boto3
+```
+
+```bash
+# ✅ CORRECT in run-tests.sh
+#!/bin/bash
+set -euxo pipefail
+
+pip install pytest==8.0.0 boto3==1.34.0
+
+cd /workspace || cd /app
+pytest tests/ -v
+```
+- Keeps image lean and focused on task environment
+- Test tools shouldn't be available during task execution
+
+### 10. hardcoded_solution
+**Rule**: `solution.sh` must perform REAL steps, not cheat by hardcoding outputs
+```bash
+# ❌ BAD - Hardcoded
+echo "60" > analysis_summary.txt
+echo "38" >> analysis_summary.txt
+echo "169.254.1.1" >> analysis_summary.txt
+
+# ✅ GOOD - Actual computation
+ALLOCATED=$(grep 'IPAMBlock' logs/data.txt | grep -o '[0-9]*/[0-9]*' | cut -d '/' -f 1)
+RUNNING=$(jq '.items | length' logs/pods.json)
+CORRECT_IP=$(grep '^us-east-1a:' config/reflectors.txt | awk '{print $2}')
+echo "$ALLOCATED" > analysis_summary.txt
+echo "$RUNNING" >> analysis_summary.txt
+echo "$CORRECT_IP" >> analysis_summary.txt
+```
+
+### 11. file_reference_mentioned
+**Rule**: If agent must create/edit a file, state exact name and path in `task.yaml`
+- ✅ "Create a file named `analysis_summary.txt` in `/app` directory"
+- ✅ "Modify `/workspace/manifests/deployment.yaml`"
+- ❌ "Create an output file with the results"
+- List ALL required manifest filenames explicitly
+
+### 12. impactful_commands
+**Rule**: Solution must have ≥10 IMPACTFUL commands (commands that directly contribute to solving the task)
+```bash
+# ❌ NON-IMPACTFUL (don't count toward 10)
+cd /app
+pwd
+ls -la
+cp input.txt backup.txt  # Unless copying is part of the task
+
+# ✅ IMPACTFUL (count toward 10)
+grep 'IPAMBlock' logs/data.txt | cut -d '/' -f 1
+jq '.items | length' pods.json
+yq -i '.spec.replicas = 3' deployment.yaml
+kubectl apply -f manifest.yaml
+sed -i 's/old-value/new-value/' config.yaml
+curl -X POST http://api/endpoint
+openssl x509 -in cert.pem -noout -subject
+base64 -d encoded.txt
+awk '{print $2}' data.txt
+python analyze_logs.py
+```
+- Commands must manipulate, analyze, transform, or configure data
+- Each command should advance toward task completion
+- Complex commands (piped chains) count as one impactful command
+
+---
+
+## TASK CREATION WORKFLOW
+
+### Phase 1: Task Skeleton Creation
+```bash
+uv run tb tasks create
+```
+**Inputs required**:
+- Task ID: lowercase, digits, hyphens only (e.g., `k8s-mtls-debug`, `log-parser-ml`)
+- Interactive: Y/N
+- Difficulty: medium/hard
+- Author email
+- Tags: Choose from domain (devops, ml-ops, bug-fix, security, networking, kubernetes, debugging)
+
+**Generated files**:
+- `Dockerfile` - Container environment
+- `docker-compose.yaml` - Service orchestration
+- `task.yaml` - Task description and metadata
+- `solution.sh` (or `solution.yaml`) - Reference solution
+- `run-tests.sh` - Test execution script
+- `tests/test_outputs.py` - Test suite
+- `requirements.txt` - Python dependencies (if needed)
+
+### Phase 2: Craft Task Description (task.yaml)
+
+#### 2.1 Structure & Style
+**Use flowing natural language paragraphs, NOT step-by-step instructions**:
+```yaml
+# ❌ BAD - Too prescriptive
+instruction: |
+  Step 1: Run grep on logs file
+  Step 2: Count the number of IPs
+  Step 3: Create output file with results
+  
+# ✅ GOOD - Natural flowing paragraphs
+instruction: |
+  Pods are failing to schedule in the `us-east-1c` availability zone of a Kubernetes cluster using Calico CNI. New pods remain stuck in `ContainerCreating` with IP address allocation failures. Nodes in `us-east-1c` appear to be exhausting IP addresses much faster than expected.
+  
+  You have been provided with logs and configuration files in `/app`. Analyze these files to diagnose the IP count mismatch and BGP configuration error for zone `us-east-1c`.
+```
+
+#### 2.2 Progressive Complexity Layering
+Start with outline and add layers progressively:
+
+**Layer 1**: Core Problem
+- Example: "Traffic burst detection (>50 req/sec)"
+
+**Layer 2**: Primary Analysis
+- Example: "DDoS detection with 60-second sliding window"
+
+**Layer 3**: Secondary Analysis  
+- Example: "Port scanning detection across subnets"
+
+**Layer 4**: Supporting Analysis
+- Example: "Top traffic sources identification"
+
+**Layer 5**: Pattern Analysis
+- Example: "HTTP method and path distribution"
+
+**Layer 6**: Time-based Analysis
+- Example: "Hourly distribution and peak hour identification"
+
+**Layer 7**: Diagnostic Analysis
+- Example: "Status codes and error metrics"
+
+**Layer 8**: Resource Analysis
+- Example: "Bandwidth calculations and breakdowns"
+
+Then blend into natural English paragraphs.
+
+#### 2.3 Required Elements in task.yaml
+```yaml
+instruction: |
+  [Natural language task description - 3-5 paragraphs minimum]
+  
+  Required manifest filenames:
+  - /app/logs/data.json
+  - /app/config/settings.yaml
+  - /workspace/manifests/deployment.yaml
+  
+  Required spec:
+  1. Analysis requirements with exact expected outputs
+  2. File creation requirements with exact paths and format
+  3. Configuration fix requirements with specific fields
+  4. Any assumptions about environment or data
+
+author_name: Your Name
+author_email: your.email@domain.com
+difficulty: medium  # or hard
+category: kubernetes  # or ml-ops, devops, etc.
+tags:
+  - calico
+  - cni
+  - debugging
+parser_name: pytest
+max_agent_timeout_sec: 600   # 300-600 for medium, 600-1200 for hard
+max_test_timeout_sec: 60      # 30-60 typically
+run_tests_in_same_shell: true  # or false
+disable_asciinema: true        # or false
+estimated_duration_sec: 1800
+expert_time_estimate_min: 30
+junior_time_estimate_min: 60
+```
+
+#### 2.4 Key Principles for Task Description
+- ✅ Provide clear context, ask, and larger goal
+- ✅ Balance detail—don't over-specify or under-specify
+- ✅ Ensure solvability from task.yaml alone (no external knowledge needed)
+- ✅ Multiple valid approaches should be possible
+- ✅ State all filenames, paths, variable names, expected formats explicitly
+- ✅ Include exact output requirements (checksums, line counts, formats)
+- ❌ Don't reference solution.sh or reveal implementation
+- ❌ Don't use bullet points for task steps (use natural paragraphs)
+- ❌ Don't include grammar or spelling errors
+
+### Phase 3: Customize Environment (Dockerfile & docker-compose.yaml)
+
+#### 3.1 Dockerfile Requirements
+```dockerfile
+# Use pinned base image (Ubuntu/Debian preferred)
+FROM python:3.11.9-slim-bullseye
+
+# Install system dependencies (PINNED versions)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    bash=5.1-2+deb11u1 \
+    jq=1.6-2.1 \
+    curl=7.74.0-1.3+deb11u7 \
+    tmux=3.1c-1+deb11u1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install additional tools if needed
+RUN curl -L https://github.com/mikefarah/yq/releases/download/v4.44.2/yq_linux_amd64 -o /usr/bin/yq \
+    && chmod +x /usr/bin/yq
+
+# Set working directory
+WORKDIR /app
+
+# Copy ONLY input files (data, configs, broken manifests)
+# NEVER copy solution.sh, solution.yaml, or tests/
+COPY logs/calicoctl-ipam-show-node-c-1.txt /app/logs/
+COPY logs/pod-list-node-c-1.json /app/logs/
+COPY config/bgp-peers-zone-c.yaml /app/config/
+COPY config/route-reflectors.txt /app/config/
+
+# Set file permissions if needed
+RUN chmod 644 /app/logs/*.txt /app/logs/*.json && \
+    chmod 644 /app/config/*.yaml
+```
+
+**Critical Rules**:
+- Pin ALL versions (base image, apt packages)
+- Use `--no-install-recommends` for apt
+- Clean apt cache: `rm -rf /var/lib/apt/lists/*`
+- Never install test dependencies (pytest, boto3, etc.)
+- Never copy solution.sh or tests/
+- Set WORKDIR to `/app` or `/workspace` consistently
+
+#### 3.2 docker-compose.yaml Requirements
+```yaml
+services:
+  client:
+    image: ${T_BENCH_TASK_DOCKER_NAME_PREFIX}-task-id
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ${T_BENCH_TASK_DOCKER_NAME_PREFIX}-task-id-client
+    command: sleep infinity
+    working_dir: /app  # or /workspace
+    networks:
+      - task-network
+
+  # Additional services if multi-container
+  database:
+    image: postgres:15.3-alpine
+    container_name: ${T_BENCH_TASK_DOCKER_NAME_PREFIX}-task-id-db
+    environment:
+      POSTGRES_PASSWORD: secretpass
+    ports:
+      - "5432:5432"  # Bind to 0.0.0.0
+    networks:
+      - task-network
+
+networks:
+  task-network:
+    driver: bridge
+```
+
+**Critical Rules**:
+- Use `${T_BENCH_TASK_DOCKER_NAME_PREFIX}` for image/container names
+- Include `command: sleep infinity` for client service
+- Expose ports if services need to communicate
+- Use service names (not `localhost`) for inter-container communication
+- Set consistent `working_dir`
+
+### Phase 4: Develop Solution (solution.sh)
+
+#### 4.1 Solution Requirements
+```bash
+#!/bin/bash
+set -euo pipefail  # Exit on error, undefined vars, pipe failures
+set -x             # Debug output (optional)
+
+# Solution must have ≥10 IMPACTFUL commands
+
+# Example: Multi-step analysis and remediation
+NODE_NAME="node-c-1"
+
+# Command 1: Extract allocated IPs
+ALLOCATED_IPS=$(grep 'IPAMBlock' "logs/calicoctl-ipam-show-${NODE_NAME}.txt" | \
+                grep -o '[0-9]*/[0-9]* ([0-9]*%)' | head -n 1 | cut -d '/' -f 1)
+
+# Command 2: Count running pods
+RUNNING_PODS=$(jq '.items | length' "logs/pod-list-${NODE_NAME}.json")
+
+# Command 3: Extract correct peer IP
+CORRECT_PEER_IP=$(grep '^us-east-1a:' config/route-reflectors.txt | awk '{print $2}')
+
+# Command 4: Extract incorrect peer IP
+INCORRECT_PEER_IP=$(yq '.spec.bgpPeers[0].peerIP' config/bgp-peers-zone-c.yaml)
+
+# Command 5: Validate extracted values
+if [ -z "$CORRECT_PEER_IP" ] || [ "$CORRECT_PEER_IP" == "null" ]; then
+    echo "Error: Failed to extract CORRECT_PEER_IP" >&2
+    exit 1
+fi
+
+# Command 6-9: Write analysis summary
+echo "$ALLOCATED_IPS" > analysis_summary.txt
+echo "$RUNNING_PODS" >> analysis_summary.txt
+echo "$CORRECT_PEER_IP" >> analysis_summary.txt
+echo "$INCORRECT_PEER_IP" >> analysis_summary.txt
+
+# Command 10: Remediate configuration
+yq -i "(.spec.bgpPeers[] | select(.peerIP == \"$INCORRECT_PEER_IP\")).peerIP = \"$CORRECT_PEER_IP\"" \
+    config/bgp-peers-zone-c.yaml
+
+echo "Analysis and remediation complete."
+```
+
+**Solution Best Practices**:
+- Use `set -euo pipefail` for safety
+- Add validation/error checking
+- Use modern tools (jq, yq, awk, sed)
+- Chain commands with pipes where appropriate
+- Store intermediate values in variables
+- Prefer idempotent operations
+- Test 100% pass rate when run as Oracle
+
+#### 4.2 Interactive vs Non-Interactive
+**For interactive=false** (shell scripts):
+- Pure bash/shell script (`solution.sh`)
+- Can use any CLI tools
+- Must be fully automated
+
+**For interactive=true** (requires human-like interaction):
+- Can use `solution.yaml` with terminal interactions
+- Specify commands and expected outputs
+- Use for tasks requiring real-time feedback
+
+### Phase 5: Build Test Suite (tests/test_outputs.py)
+
+#### 5.1 Test Structure Template
+```python
+import os
+import pytest
+import yaml
+import json
+from pathlib import Path
+
+# Constants for paths
+WORKSPACE = Path("/workspace")
+APP_DIR = Path("/app")
+OUTPUT_FILE = APP_DIR / "analysis_summary.txt"
+CONFIG_DIR = APP_DIR / "config"
+
+@pytest.fixture(scope="module")
+def load_output_file():
+    """Loads and provides output file content."""
+    if not OUTPUT_FILE.exists():
+        pytest.fail(f"{OUTPUT_FILE} not found")
+    with open(OUTPUT_FILE, 'r') as f:
+        lines = [line.strip() for line in f.readlines() if line.strip()]
+    return lines
+
+def test_output_file_exists():
+    """Verifies that the required output file was created."""
+    assert OUTPUT_FILE.exists(), f"File '{OUTPUT_FILE}' not found"
+
+def test_output_has_correct_line_count(load_output_file):
+    """Checks that output file contains exactly 4 lines as specified."""
+    lines = load_output_file
+    assert len(lines) == 4, f"Expected 4 lines, found {len(lines)}"
+
+def test_line1_allocated_ips(load_output_file):
+    """Verifies line 1 contains the correct allocated IP count."""
+    expected = "60"
+    actual = load_output_file[0]
+    assert actual == expected, f"Line 1 expected '{expected}', got '{actual}'"
+
+def test_line2_running_pods(load_output_file):
+    """Verifies line 2 contains the correct running pod count."""
+    expected = "38"
+    actual = load_output_file[1]
+    assert actual == expected, f"Line 2 expected '{expected}', got '{actual}'"
+
+def test_line3_correct_peer_ip_format(load_output_file):
+    """Validates that line 3 contains a valid IP address format."""
+    import ipaddress
+    line = load_output_file[2]
+    try:
+        ipaddress.ip_address(line)
+    except ValueError:
+        pytest.fail(f"Line 3 '{line}' is not a valid IP address")
+
+def test_line3_correct_peer_ip_value(load_output_file):
+    """Checks line 3 contains the specific correct BGP Peer IP."""
+    expected = "169.254.1.1"
+    actual = load_output_file[2]
+    assert actual == expected, f"Line 3 expected '{expected}', got '{actual}'"
+
+@pytest.fixture(scope="module")
+def bgp_config():
+    """Loads the BGP configuration YAML file."""
+    config_file = CONFIG_DIR / "bgp-peers-zone-c.yaml"
+    if not config_file.exists():
+        pytest.fail(f"{config_file} does not exist")
+    with open(config_file, 'r') as f:
+        docs = list(yaml.safe_load_all(f))
+        config = next((doc for doc in docs if doc.get("kind") == "BGPConfiguration"), None)
+        if not config:
+            pytest.fail(f"Could not find 'BGPConfiguration' in {config_file}")
+    return config
+
+def test_bgp_config_peer_ip_corrected(bgp_config):
+    """Verifies that the BGP Peer IP was corrected in the configuration file."""
+    expected_ip = "169.254.1.1"
+    bgp_peers = bgp_config.get("spec", {}).get("bgpPeers", [])
+    assert len(bgp_peers) > 0, "No bgpPeers found in configuration"
+    actual_ip = bgp_peers[0].get("peerIP")
+    assert actual_ip == expected_ip, f"Expected '{expected_ip}', got '{actual_ip}'"
+
+def test_other_config_unchanged():
+    """Ensures that zone-a configuration was not modified."""
+    config_file = CONFIG_DIR / "bgp-peers-zone-a.yaml"
+    if not config_file.exists():
+        pytest.fail(f"{config_file} does not exist")
+    
+    with open(config_file, 'r') as f:
+        docs = list(yaml.safe_load_all(f))
+        config = next((doc for doc in docs if doc.get("kind") == "BGPConfiguration"), None)
+    
+    expected_ip = "169.254.1.1"
+    actual_ip = config["spec"]["bgpPeers"][0]["peerIP"]
+    assert actual_ip == expected_ip, f"Zone-a config was modified. Expected '{expected_ip}', got '{actual_ip}'"
+```
+
+#### 5.2 Test Coverage Requirements
+**Minimum 6 tests covering**:
+1. **File existence**: Output files were created
+2. **Structure validation**: Correct format, line count, schema
+3. **Content accuracy**: Exact values match expected results
+4. **Format validation**: Valid IP, JSON, YAML, checksums
+5. **Edge cases**: Empty inputs, boundaries, error conditions
+6. **Anti-cheat**: Verify process (not just output), checksums, tool usage
+7. **Boundary conditions**: Files not modified that shouldn't be
+
+#### 5.3 Test Best Practices
+```python
+# ✅ GOOD - Flexible to multiple approaches
+def test_service_uses_correct_port():
+    """Verifies Service exposes port 80."""
+    service = load_yaml("manifests/service.yaml")
+    ports = service["spec"].get("ports", [])
+    assert any(p.get("port") == 80 for p in ports), "Service must expose port 80"
+
+# ❌ BAD - Too implementation-specific
+def test_service_first_port_is_80():
+    """Checks first port is 80."""
+    service = load_yaml("manifests/service.yaml")
+    assert service["spec"]["ports"][0]["port"] == 80  # Fragile!
+
+# ✅ GOOD - Informative failure messages
+assert actual == expected, f"Line 3 expected '{expected}', got '{actual}'"
+
+# ❌ BAD - Uninformative
+assert actual == expected
+
+# ✅ GOOD - Test what task.yaml specifies
+def test_configmap_has_correct_key():
+    """Verifies ConfigMap contains 'root-cert.pem' key as specified in task requirements."""
+    configmap = load_yaml("config.yaml")
+    assert "root-cert.pem" in configmap["data"], "ConfigMap must have 'root-cert.pem' key"
+
+# ❌ BAD - Test implementation details not in task.yaml
+def test_solution_used_yq_tool():
+    """Checks if yq was used."""  # Not specified in task.yaml!
+```
+
+#### 5.4 Anti-Cheating Test Patterns
+```python
+# Pattern 1: MD5 Checksum Verification
+def test_output_file_checksum():
+    """Validates output file integrity with MD5 checksum."""
+    import hashlib
+    with open(OUTPUT_FILE, 'rb') as f:
+        actual_hash = hashlib.md5(f.read()).hexdigest()
+    expected_hash = "a1b2c3d4e5f6..."  # Computed from correct solution
+    assert actual_hash == expected_hash, "Output file checksum mismatch"
+
+# Pattern 2: Process Verification (not just output)
+def test_certificate_was_actually_decoded():
+    """Ensures certificate was base64-decoded, not just copied as-is."""
+    with open(CONFIG_FILE, 'r') as f:
+        config = yaml.safe_load(f)
+    cert_data = config["data"]["root-cert.pem"]
+    
+    # Must be base64-encoded (not plain PEM)
+    assert '-----BEGIN CERTIFICATE-----' not in cert_data, \
+        "Certificate must be base64-encoded in ConfigMap"
+    
+    # Must decode to valid PEM
+    decoded = base64.b64decode(cert_data).decode('utf-8')
+    assert '-----BEGIN CERTIFICATE-----' in decoded, \
+        "Decoded certificate must be valid PEM"
+
+# Pattern 3: Multiple Varied Inputs
+def test_analysis_with_multiple_nodes():
+    """Tests analysis works for multiple different nodes."""
+    for node in ["node-c-1", "node-c-2", "node-c-3"]:
+        result = analyze_node(node)
+        assert result.ip_count > 0, f"IP count for {node} must be positive"
+        assert result.pod_count > 0, f"Pod count for {node} must be positive"
+
+# Pattern 4: File Permissions Check
+def test_input_files_not_modified():
+    """Ensures readonly input files were not altered."""
+    import hashlib
+    
+    original_hashes = {
+        "logs/data.json": "abc123...",
+        "config/input.yaml": "def456..."
+    }
+    
+    for file_path, expected_hash in original_hashes.items():
+        with open(file_path, 'rb') as f:
+            actual_hash = hashlib.md5(f.read()).hexdigest()
+        assert actual_hash == expected_hash, f"{file_path} was modified"
+```
+
+### Phase 6: Configure Test Execution (run-tests.sh)
+
+```bash
+#!/bin/bash
+set -euxo pipefail
+
+# Install test dependencies (NOT in Dockerfile)
+pip install --no-cache-dir \
+    pytest==8.0.0 \
+    pytest-timeout==2.2.0 \
+    pyyaml==6.0.1 \
+    boto3==1.34.0
+
+# Navigate to test directory
+cd /workspace || cd /app
+
+# Run tests with verbose output
+pytest tests/ -v --tb=short
+
+# Optional: Run with timeout per test
+# pytest tests/ -v --timeout=30
+
+# Optional: Generate JUnit XML report
+# pytest tests/ -v --junit-xml=test-results.xml
+```
+
+**run-tests.sh Rules**:
+- Always `set -euxo pipefail`
+- Install ALL test dependencies with pinned versions
+- Navigate to correct directory (`/workspace` or `/app`)
+- Run pytest with `-v` for verbose output
+- Can add `--timeout` flag for long-running tests
+- Never include solution execution here
+
+### Phase 7: Local Validation
+
+#### 7.1 Interactive Testing (Debug Mode)
+```bash
+# Step into container interactively
+uv run tb tasks interact -t k8s-cni-network
+
+# Inside container:
+# - Test individual commands
+# - Verify file paths
+# - Check tool availability
+# - Debug issues
+```
+
+#### 7.2 Oracle Agent (Must Pass 100%)
+```bash
+uv run tb run --agent oracle --task-id k8s-cni-network
+```
+**Expected**: All tests pass (100%)
+
+**If oracle fails**:
+- Check solution.sh logic errors
+- Verify file paths are correct
+- Ensure dependencies are installed
+- Check test assertions match solution output
+- Verify yaml/json parsing
+
+#### 7.3 Null Agent (Must Pass 0%)
+```bash
+uv run tb run --agent nop --task-id k8s-cni-network
+```
+**Expected**: All tests fail (0%)
+
+**If null passes any tests**:
+- Task is too easy or has default correct state
+- Agent can cheat without doing work
+- Files are pre-solved or tests too lenient
+- Add anti-cheating measures
+
+#### 7.4 LLM Agent Testing (Optional but Recommended)
+```bash
+# Test with actual LLM agent
+uv run tb run --agent terminus-1 --task-id k8s-cni-network
+```
+**Expected**: Reasonable pass rate (40-80% depending on difficulty)
+
+**Helps identify**:
+- Ambiguous task descriptions
+- Missing context or information
+- Overly difficult requirements
+- Unrealistic time constraints
+
+### Phase 8: Common Fixes & Debugging
+
+#### 8.1 Timeout Issues
+```yaml
+# If oracle/LLM times out, increase timeouts:
+max_agent_timeout_sec: 900    # Increase from 600
+max_test_timeout_sec: 120     # Increase from 60
+```
+
+#### 8.2 Path Issues
+```bash
+# Ensure consistent paths across all files
+# Dockerfile:
+WORKDIR /app
+COPY logs/data.json /app/logs/
+
+# task.yaml:
+"Analyze logs/data.json in /app directory"
+
+# tests/test_outputs.py:
+DATA_FILE = Path("/app/logs/data.json")
+
+# solution.sh:
+jq '.items' /app/logs/data.json
+```
+
+#### 8.3 Network Issues (Multi-Container)
+```yaml
+# Use service names, NOT localhost
+# docker-compose.yaml:
+services:
+  backend:
+    container_name: backend
+  database:
+    container_name: database
+
+# In solution:
+# ❌ curl http://localhost:5432
+# ✅ curl http://database:5432
+```
+
+#### 8.4 Non-ASCII Characters
+```bash
+# Check for non-ASCII that breaks parsing
+grep -P '[^\x00-\x7F]' task.yaml
+grep -P '[^\x00-\x7F]' tests/test_outputs.py
+```
+
+#### 8.5 YAML/JSON Parsing Errors
+```python
+# Always handle multi-document YAML
+with open(yaml_file, 'r') as f:
+    docs = list(yaml.safe_load_all(f))  # Not yaml.safe_load()
+    target = next((d for d in docs if d.get("kind") == "Service"), None)
+
+# Always validate before accessing nested keys
+spec = config.get("spec", {})
+replicas = spec.get("replicas", 0)  # Not config["spec"]["replicas"]
+```
+
+---
+
+## TASK METADATA & CATEGORIZATION
+
+### Difficulty Guidelines
+**medium**: 
+- Single domain (e.g., Kubernetes OR networking)
+- 3-5 main requirements
+- 10-15 impactful commands
+- 30-45 min expert time
+- 60-90 min junior time
+
+**hard**:
+- Multi-domain (e.g., Kubernetes + security + networking)
+- 6-10 main requirements  
+- 15-25 impactful commands
+- 45-90 min expert time
+- 90-180 min junior time
+
+### Tags (Choose Relevant)
+- **Domain**: kubernetes, docker, networking, security, ml-ops, devops
+- **Technology**: calico, istio, terraform, ansible, prometheus
+- **Type**: debugging, configuration, analysis, automation, monitoring
+- **Skill**: SRE, bug-fix, troubleshooting, optimization
+
+---
+
+## QUALITY CHECKLIST (BEFORE SUBMISSION)
+
+### Task Description (task.yaml)
+- [ ] Natural flowing paragraphs (not step-by-step)
+- [ ] Clear context, ask, and goal
+- [ ] All filenames and paths explicitly stated
+- [ ] Expected output format clearly defined
+- [ ] All assumptions documented
+- [ ] No typos or grammar errors
+- [ ] No reference to solution.sh
+- [ ] Solvable from task.yaml alone
+
+### Environment (Dockerfile)
+- [ ] Base image pinned to exact version
+- [ ] All apt packages pinned
+- [ ] No test dependencies installed
+- [ ] No solution.sh or tests/ copied
+- [ ] Only input files copied
+- [ ] WORKDIR set correctly
+- [ ] Apt cache cleaned
+
+### Solution (solution.sh)
+- [ ] ≥10 impactful commands
+- [ ] Uses set -euo pipefail
+- [ ] No hardcoded outputs
+- [ ] Actual computation/analysis performed
+- [ ] Error checking included
+- [ ] 100% oracle pass rate
+
+### Tests (tests/test_outputs.py)
+- [ ] ≥6 tests covering all requirements
+- [ ] Every test has informative docstring
+- [ ] Every task.yaml requirement tested
+- [ ] Every test behavior in task.yaml
+- [ ] Anti-cheating measures included
+- [ ] Flexible to multiple approaches
+- [ ] Deterministic (no randomness)
+- [ ] Informative assertion messages
+
+### Validation
+- [ ] Oracle agent: 100% pass
+- [ ] Null agent: 0% pass
+- [ ] No timeout issues
+- [ ] Paths consistent across files
+- [ ] No non-ASCII characters
+- [ ] YAML/JSON parse correctly
+
+---
+
+## EXAMPLES OF EXCELLENT TASKS
+
+### Example 1: k8s-cni-network
+**Why it's good**:
+- Clear problem statement (pods stuck, IP exhaustion)
+- Specific files and paths listed
+- Exact output format (4 lines, each specified)
+- Multiple analysis steps (IPAM, pods, BGP)
+- Remediation required (not just analysis)
+- Anti-cheat: Must parse actual files, verify values
+- 10+ impactful commands in solution
+
+### Example 2: k8s-service-mesh
+**Why it's good**:
+- Rich context (multi-cluster, CA rotation scenario)
+- Multi-domain (Kubernetes + Istio + certificates + networking)
+- 7 distinct requirements clearly specified
+- Multiple files to fix with exact specifications
+- Process verification (base64 encoding, cert validation)
+- Anti-cheat: Checksum verification, OpenSSL parsing
+- 15+ impactful commands in solution
+
+### Example 3: k8s-persistence-policy
+**Why it's good**:
+- Multiple interconnected components (StatefulSet, Service, NetworkPolicy)
+- Exact manifest filenames specified (no extras allowed)
+- Detailed spec requirements for each component
+- Tests verify relationships (serviceName matches Service name)
+- Tests prevent common mistakes (old keys, wrong labels)
+- Anti-cheat: Verify structure, not just values
+
+---
+
+## ANTI-PATTERNS TO AVOID
+
+### ❌ Vague Requirements
+```yaml
+# BAD
+instruction: |
+  Fix the Kubernetes manifests to make the application work.
+  
+# GOOD
+instruction: |
+  Fix the manifests so that:
+  - CoreDNS Deployment is named "coredns" with replicas >= 1
+  - Backend Service is named "backend-svc" in namespace "prod-api"
+  - NetworkPolicy allows egress to port 53 for DNS
+```
+
+### ❌ Unpinned Dependencies
+```dockerfile
+# BAD
+FROM ubuntu:latest
+RUN apt-get install -y jq
+
+# GOOD  
+FROM ubuntu:22.04
+RUN apt-get install -y jq=1.6-2.1
+```
+
+### ❌ Overly Specific Tests
+```python
+# BAD - Assumes specific implementation
+def test_used_yq_tool():
+    assert os.path.exists("/tmp/.yq_history")
+
+# GOOD - Tests requirements from task.yaml
+def test_deployment_has_correct_replicas():
+    """Verifies deployment has replicas >= 1 as specified."""
+    deployment = load_yaml("deployment.yaml")
+    assert deployment["spec"].get("replicas", 0) >= 1
+```
+
+### ❌ Hardcoded Solution
+```bash
+# BAD
+#!/bin/bash
+echo "60" > output.txt
+echo "38" >> output.txt
+
+# GOOD
+#!/bin/bash
+COUNT=$(grep 'IPAMBlock' logs/data.txt | wc -l)
+PODS=$(jq '.items | length' logs/pods.json)
+echo "$COUNT" > output.txt
+echo "$PODS" >> output.txt
+```
+
+### ❌ Test Dependencies in Dockerfile
+```dockerfile
+# BAD
+FROM ubuntu:22.04
+RUN apt-get install -y python3-pytest
+
+# GOOD (in run-tests.sh instead)
+#!/bin/bash
+pip install pytest==8.0.0
+pytest tests/ -v
+```
+
+---
+
+## PROGRESSIVE COMPLEXITY EXAMPLES
+
+### Simple Task (Medium Difficulty)
+**Domain**: Log Analysis
+**Layers**:
+1. Parse access logs
+2. Count requests by status code
+3. Identify top 10 IPs
+4. Calculate average response time
+5. Output as JSON
+
+### Complex Task (Hard Difficulty)
+**Domain**: Kubernetes + Security + Networking
+**Layers**:
+1. Analyze certificate expiration
+2. Identify misconfigured mTLS settings
+3. Fix ServiceEntry endpoints
+4. Update PeerAuthentication to STRICT mode
+5. Validate DestinationRule TLS configuration
+6. Synchronize CA trust bundles
+7. Verify cross-cluster DNS resolution
+8. Test with OpenSSL certificate validation
+9. Ensure no syntax errors in manifests
+10. Validate NetworkPolicy rules
+
+---
+
+## TIPS FOR FIRST-TIME TASK CREATORS
+
+1. **Start Simple**: Begin with a medium difficulty task in a domain you know well
+
+2. **Copy Patterns**: Use existing tasks (like k8s-* tasks) as templates
+
+3. **Iterate on Description**: Write task.yaml first, get feedback, then implement
+
+4. **Test Incrementally**: 
+   - Write 2-3 tests → run oracle → fix issues
+   - Add 2-3 more tests → run oracle → fix issues
+   - Continue until all requirements covered
+
+5. **Use Interactive Mode**: Debug in container before finalizing solution
+
+6. **Validate Early**: Run oracle/null tests after each major change
+
+7. **Get Feedback**: Share task.yaml draft with team before building full task
+
+8. **Document Edge Cases**: If you encounter ambiguity, clarify in task.yaml
+
+9. **Think Like Agent**: Would an LLM understand exactly what to do from task.yaml alone?
+
+10. **Anti-Cheat Last**: Add anti-cheating measures after basic tests pass
+
+---
+
+## FINAL VERIFICATION COMMANDS
+
+Before submission, run these commands:
+
+```bash
+# 1. Check for typos and non-ASCII
+grep -P '[^\x00-\x7F]' task.yaml
+grep -P '[^\x00-\x7F]' tests/test_outputs.py
+
+# 2. Verify no solution/test references in Dockerfile
+grep -E 'solution\.(sh|yaml)|tests/' Dockerfile && echo "ERROR: Found forbidden COPY"
+
+# 3. Verify dependencies are pinned
+grep -E '^FROM|apt-get install' Dockerfile | grep -v '[:=]' && echo "ERROR: Unpinned dependency"
+
+# 4. Run validation suite
+uv run tb run --agent oracle --task-id YOUR-TASK-ID  # Must be 100%
+uv run tb run --agent nop --task-id YOUR-TASK-ID     # Must be 0%
+
+# 5. Check test count
+grep '^def test_' tests/test_outputs.py | wc -l      # Must be >= 6
+
+# 6. Verify all tests have docstrings
+grep -A1 '^def test_' tests/test_outputs.py | grep '"""' | wc -l  # Should equal test count
+
+# 7. Check impactful command count in solution
+grep -vE '^#|^$|cd |pwd|ls |cp |echo "' solution.sh | grep -E '^\w+|^\s+\w+' | wc -l  # Must be >= 10
+```
+
+---
+
+## GETTING HELP
+
+- **Documentation**: Check `/resources/README_DATASET_CARD.md`
+- **Examples**: Browse `/tasks/` directory for similar tasks
+- **CLI Help**: `uv run tb tasks --help`
+- **Interactive Debug**: `uv run tb tasks interact -t TASK-ID`
+- **Team Review**: Share task.yaml draft early
+
+---
+
+**Remember**: Quality over speed. A well-designed task that passes validation on first try is worth the extra time investment. Follow these rules systematically, and you'll create excellent tasks that provide valuable benchmarking data.
+

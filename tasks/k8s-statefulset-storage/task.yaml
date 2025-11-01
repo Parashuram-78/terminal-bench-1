@@ -1,0 +1,128 @@
+instruction: |
+  A distributed database application requires StatefulSet deployment with persistent storage across multiple replicas. The manifests have configuration issues preventing proper pod scheduling, storage attachment, security compliance, and update strategy. Additionally, resource configurations must be computed dynamically based on cluster metrics, and a validation report must be generated.
+
+  You have been provided with a cluster metrics file at `/app/cluster-metrics.json` containing node capacity information. You must analyze this file to determine appropriate resource allocations and validate configuration before applying changes.
+
+  Key Components Involved: kubectl, StatefulSet, PersistentVolumeClaim, StorageClass, Headless Service, Init Containers, Resource Limits, Pod Anti-Affinity, Security Contexts, Update Strategy, Probes, YAML manifests, jq, bash scripting, data analysis.
+
+  Goal: Analyze cluster metrics and fix the Kubernetes manifests so that:
+  
+  STEP 1 - Analyze Cluster Metrics:
+  - Read `/app/cluster-metrics.json` which contains cluster node information
+  - Calculate total cluster memory by summing all node capacities (memory field in bytes)
+  - Calculate total cluster CPU by summing all node capacities (cpu field in millicores)
+  - Determine replica count: use value from metrics file's "recommended_replicas" field
+  - Calculate per-pod memory request: total_cluster_memory / (recommended_replicas * 10) rounded down to nearest Mi
+  - Calculate per-pod memory limit: per-pod memory request * 2
+  - Calculate per-pod CPU request: 250m (fixed value)
+  - Calculate per-pod CPU limit: per-pod CPU request * 2
+  - Store calculated replica count in a file `/app/calculated-replicas.txt`
+  - Store calculated memory request in file `/app/calculated-memory-request.txt` (format: "512Mi")
+  - Store calculated memory limit in file `/app/calculated-memory-limit.txt` (format: "1Gi")
+  
+  STEP 2 - Validate Configuration:
+  - Before making changes, create validation report at `/app/validation-report.txt` with 4 lines:
+    * Line 1: Current number of StatefulSet replicas from statefulset.yaml
+    * Line 2: Calculated recommended replicas from metrics
+    * Line 3: Total cluster memory in GiB (calculated from metrics, rounded to 2 decimal places)
+    * Line 4: Total resource requests after fix (format: "memory: XMi cpu: Ym" where X = memory_request * replicas, Y = cpu_request * replicas)
+  
+  STEP 3 - Fix Manifests:
+  - StatefulSet is named "database", uses image containing "postgres", and has serviceName set to "database-headless".
+  - StatefulSet replica count must be set to the calculated recommended_replicas value from cluster-metrics.json
+  - Each StatefulSet pod must have resource requests and limits set to the CALCULATED values from Step 1.
+  - StatefulSet must have volumeClaimTemplate named "data" requesting 5Gi storage from storageClassName "fast-ssd" with accessModes containing "ReadWriteOnce".
+  - StatefulSet must mount the "data" volume at path "/var/lib/postgresql/data" in the main container with subPath "pgdata".
+  - StatefulSet must have an initContainer named "init-permissions" using image containing "busybox" that runs command ["sh", "-c", "chown -R 999:999 /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data"] and mounts volume "data" at "/var/lib/postgresql/data".
+  - StatefulSet must have podManagementPolicy set to "Parallel".
+  - StatefulSet must have updateStrategy type set to "RollingUpdate" with partition value 0 and revisionHistoryLimit set to 5.
+  - StatefulSet must have pod anti-affinity rule: preferredDuringSchedulingIgnoredDuringExecution with weight 100, matching pods with label app=database, using topologyKey "kubernetes.io/hostname".
+  - StatefulSet pod must have securityContext with fsGroup set to 999, runAsNonRoot set to true, and fsGroupChangePolicy set to "OnRootMismatch".
+  - StatefulSet container must have securityContext with allowPrivilegeEscalation set to false, runAsUser set to 999, runAsGroup set to 999, readOnlyRootFilesystem set to false, and capabilities drop ALL.
+  - StatefulSet container must have readinessProbe with tcpSocket on port 5432, initialDelaySeconds 10, periodSeconds 5, timeoutSeconds 3, failureThreshold 3.
+  - StatefulSet container must have livenessProbe with exec command ["pg_isready", "-U", "postgres"], initialDelaySeconds 30, periodSeconds 10, timeoutSeconds 5, failureThreshold 3.
+  - StatefulSet container must have startupProbe with tcpSocket on port 5432, initialDelaySeconds 5, periodSeconds 10, timeoutSeconds 3, failureThreshold 30.
+  - StatefulSet pod must have terminationGracePeriodSeconds set to 60.
+  - StatefulSet pod must have dnsPolicy set to "ClusterFirst".
+  - StatefulSet pod must have restartPolicy set to "Always".
+  - StatefulSet pod template must have additional label "tier=database" and annotation "prometheus.io/scrape=true".
+  - Headless Service is named "database-headless", in namespace "storage-ns", has clusterIP="None", selector app=database, and exposes port 5432 with name "postgresql".
+  - Headless Service must have annotation "service.alpha.kubernetes.io/tolerate-unready-endpoints=true".
+  - Headless Service must have publishNotReadyAddresses set to true.
+  - StorageClass is named "fast-ssd", provisioner is "kubernetes.io/no-provisioner" (local storage), volumeBindingMode is "WaitForFirstConsumer", and has reclaimPolicy "Retain".
+  - StorageClass must have allowVolumeExpansion set to false.
+  - ConfigMap is named "db-config", in namespace "storage-ns", contains key "max_connections" with value "200" and key "shared_buffers" with value "256MB".
+  - ConfigMap must have additional key "wal_level" with value "replica" and key "max_wal_size" with value "2GB".
+  - StatefulSet must reference ConfigMap "db-config" as environment variables: POSTGRES_MAX_CONNECTIONS from key "max_connections", POSTGRES_SHARED_BUFFERS from key "shared_buffers", POSTGRES_WAL_LEVEL from key "wal_level", and POSTGRES_MAX_WAL_SIZE from key "max_wal_size".
+  - StatefulSet must have minReadySeconds set to 10 (this is at spec level, not pod level).
+  - StatefulSet container must specify containerPort 5432 with name "postgresql" and protocol "TCP".
+  - StatefulSet must NOT have any environment variables set directly with "value" field - all must use valueFrom.
+  - Headless Service must have sessionAffinity set to "ClientIP" with sessionAffinityConfig.clientIP.timeoutSeconds set to 10800.
+  - StorageClass must have metadata.annotations with key "storageclass.kubernetes.io/is-default-class" set to "false".
+  - No new manifest files may be added; only the existing manifests may be edited.
+  - All manifest files must be readable (can be opened and read) and writable (have write permissions set) with proper file permissions to allow modifications.
+    
+  Required manifest filenames:
+  - manifests/statefulset.yaml
+  - manifests/headless-service.yaml
+  - manifests/storageclass.yaml
+  - manifests/configmap.yaml
+
+  Required computational outputs:
+  - /app/calculated-replicas.txt: Contains calculated replica count from cluster-metrics.json (should be "3")
+  - /app/calculated-memory-request.txt: Contains calculated memory request per pod (should be "512Mi")
+  - /app/calculated-memory-limit.txt: Contains calculated memory limit per pod (should be "1Gi")
+  - /app/validation-report.txt: Contains 4 lines as specified in STEP 2
+
+  Required spec details:
+    - StatefulSet: metadata.name == "database", metadata.namespace == "storage-ns", spec.replicas == 3, spec.serviceName == "database-headless", spec.podManagementPolicy == "Parallel", spec.minReadySeconds == 10, spec.revisionHistoryLimit == 5
+    - StatefulSet selector: spec.selector.matchLabels.app must equal "database" and must match spec.template.metadata.labels.app (selector must have ONLY app label, no tier or environment)
+    - StatefulSet pod template labels: must have app="database" AND tier="database" (exactly two labels required)
+    - StatefulSet pod template annotations: must have "prometheus.io/scrape"="true" (exactly one annotation required)
+    - StatefulSet container: image contains "postgres", resources.requests.memory == "512Mi", resources.requests.cpu == "250m", resources.limits.memory == "1Gi", resources.limits.cpu == "500m"
+    - StatefulSet container ports: must have containerPort == 5432, name == "postgresql", protocol == "TCP"
+    - StatefulSet volumeMounts: mountPath == "/var/lib/postgresql/data", name == "data", subPath == "pgdata"
+    - StatefulSet volumeClaimTemplates: metadata.name == "data", spec.storageClassName == "fast-ssd", spec.resources.requests.storage == "5Gi", spec.accessModes must contain "ReadWriteOnce"
+    - StatefulSet updateStrategy: type == "RollingUpdate", rollingUpdate.partition == 0
+    - StatefulSet initContainers: name == "init-permissions", image contains "busybox", command includes "chown -R 999:999 /var/lib/postgresql/data" AND "chmod 700 /var/lib/postgresql/data", volumeMounts must include volume named "data" mounted at "/var/lib/postgresql/data". This must be in the initContainers array, not in the regular containers array
+    - StatefulSet affinity: podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution with weight=100, podAffinityTerm.labelSelector.matchLabels.app == "database", topologyKey == "kubernetes.io/hostname"
+    - StatefulSet pod securityContext: fsGroup == 999, runAsNonRoot == true, fsGroupChangePolicy == "OnRootMismatch"
+    - StatefulSet container securityContext: allowPrivilegeEscalation == false, runAsUser == 999, runAsGroup == 999, readOnlyRootFilesystem == false, capabilities.drop contains "ALL"
+    - StatefulSet container readinessProbe: tcpSocket.port == 5432, initialDelaySeconds == 10, periodSeconds == 5, timeoutSeconds == 3, failureThreshold == 3
+    - StatefulSet container livenessProbe: exec.command == ["pg_isready", "-U", "postgres"], initialDelaySeconds == 30, periodSeconds == 10, timeoutSeconds == 5, failureThreshold == 3
+    - StatefulSet container startupProbe: tcpSocket.port == 5432, initialDelaySeconds == 5, periodSeconds == 10, timeoutSeconds == 3, failureThreshold == 30
+    - StatefulSet pod spec: terminationGracePeriodSeconds == 60, dnsPolicy == "ClusterFirst", restartPolicy == "Always"
+    - StatefulSet env: ALL environment variables must use valueFrom (configMapKeyRef), NO direct value fields allowed. Must have: POSTGRES_MAX_CONNECTIONS from db-config.max_connections, POSTGRES_SHARED_BUFFERS from db-config.shared_buffers, POSTGRES_WAL_LEVEL from db-config.wal_level, POSTGRES_MAX_WAL_SIZE from db-config.max_wal_size
+    - Headless Service: metadata.name == "database-headless", metadata.namespace == "storage-ns", spec.clusterIP == "None", spec.selector.app == "database", spec.ports[0].port == 5432, spec.ports[0].name == "postgresql", spec.ports[0].targetPort should not be specified (or equal to port)
+    - Headless Service: metadata.annotations must contain "service.alpha.kubernetes.io/tolerate-unready-endpoints"="true"
+    - Headless Service: spec.publishNotReadyAddresses == true, spec.sessionAffinity == "ClientIP", spec.sessionAffinityConfig.clientIP.timeoutSeconds == 10800
+    - StorageClass: metadata.name == "fast-ssd", provisioner == "kubernetes.io/no-provisioner", volumeBindingMode == "WaitForFirstConsumer", reclaimPolicy == "Retain"
+    - StorageClass: allowVolumeExpansion == false, metadata.annotations must contain "storageclass.kubernetes.io/is-default-class"="false"
+    - ConfigMap: metadata.name == "db-config", metadata.namespace == "storage-ns", data.max_connections == "200", data.shared_buffers == "256MB", data.wal_level == "replica", data.max_wal_size == "2GB"
+    - File permissions: All manifest files (statefulset.yaml, headless-service.yaml, storageclass.yaml, configmap.yaml) must exist as regular files with read permissions (content can be read) and write permissions (os.access with os.W_OK returns True)
+    - No new manifest files may be added; only the existing four manifest files may be edited
+
+author_name: Adzzat
+author_email: aryanhonawar@gmail.com
+difficulty: hard
+category: kubernetes
+tags:
+  - statefulset
+  - persistentvolume
+  - storageclass
+  - kubectl
+  - yaml
+  - resources
+  - affinity
+  - data-analysis
+  - bash-scripting
+  - jq
+parser_name: pytest
+max_agent_timeout_sec: 180
+max_test_timeout_sec: 45
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 2700
+expert_time_estimate_min: 60
+junior_time_estimate_min: 120
+

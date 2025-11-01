@@ -1,0 +1,21 @@
+Name:             app-ingress
+Namespace:        production
+Address:          10.0.50.100
+Ingress Class:    nginx
+Default backend:  <default>
+TLS:
+  app-tls terminates app.example.com
+Rules:
+  Host             Path  Backends
+  ----             ----  --------
+  app.example.com  
+                   /   web-service-old:80 (<error: endpoints "web-service-old" not found>)
+Annotations:
+  cert-manager.io/cluster-issuer: letsencrypt-prod
+  kubernetes.io/ingress.class:    nginx
+  nginx.ingress.kubernetes.io/ssl-redirect: true
+Events:
+  Type     Reason             Age                From                      Message
+  ----     ------             ----               ----                      -------
+  Warning  BackendNotFound    5m (x50 over 2h)   nginx-ingress-controller  Service "web-service-old" does not have any active Endpoint
+  Normal   Sync               2m (x100 over 2h)  nginx-ingress-controller  Scheduled for sync

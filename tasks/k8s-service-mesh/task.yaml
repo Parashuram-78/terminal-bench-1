@@ -1,0 +1,85 @@
+instruction: |
+   You are a senior Site Reliability Engineer working on a multi-cluster Kubernetes environment running Istio service mesh across two geographically distributed clusters (cluster-a and cluster-b). After a scheduled certificate authority (CA) rotation in cluster-a yesterday, cross-cluster service-to-service communication has completely broken down. Services in cluster-b can no longer reach services in cluster-a over mTLS, and all requests are failing with certificate verification errors.
+
+   Your infrastructure team has already rotated the root CA certificate in cluster-a's Istio control plane, but forgot to propagate the new trust bundle to cluster-b. Additionally, several configuration files have become desynchronized during the rotation process.
+
+   **Current Situation:**
+   - Cluster-a has a new root CA certificate (issued 2025-10-01) with CN="Cluster-A-Root-Authority-2025"
+   - Cluster-b still has the OLD root CA certificate in its trust bundle (issued 2024-01-01) with CN="Cluster-A-Root-Authority-2024"
+   - The istio-ca-root-cert ConfigMap in cluster-b's istio-system namespace contains the expired/wrong CA
+   - Cross-cluster ServiceEntry configurations have stale endpoint specifications and incorrect network labels
+   - PeerAuthentication policies are misconfigured with permissive settings in the wrong namespace
+   - A DestinationRule exists but has incorrect TLS settings that will break mTLS after certificate updates
+
+   **Your Task:**
+   Restore secure cross-cluster communication by synchronizing trust bundles, updating certificates, and validating Istio configurations. You must ensure that cluster-b trusts cluster-a's new certificate authority and that all mesh security policies are correctly configured.
+
+   **Required manifest filenames:**
+   - cluster-a-root.pem (the NEW root CA certificate from cluster-a that was generated on 2025-10-01)
+   - cluster-b-ca-configmap.yaml (the STALE istio-ca-root-cert ConfigMap in cluster-b that still references the old 2024 CA)
+   - service-entry-cluster-a.yaml (ServiceEntry defining how cluster-b discovers cluster-a services)
+   - peer-authentication.yaml (PeerAuthentication policy for mTLS enforcement)
+   - destination-rule-cluster-a.yaml (DestinationRule controlling traffic policy to cluster-a services)
+
+   **Required spec:**
+   After your fixes, the following conditions must be met:
+
+   1. **Trust Bundle Synchronization:**
+      - The istio-ca-root-cert ConfigMap in cluster-b's istio-system namespace MUST contain the new cluster-a root certificate (CN="Cluster-A-Root-Authority-2025")
+      - The certificate data must be properly base64-encoded in the ConfigMap under the key "root-cert.pem" (NOT plain PEM text)
+
+   2. **Certificate Validation:**
+      - The certificate in cluster-b's trust bundle must have the correct Subject CN: "Cluster-A-Root-Authority-2025"
+      - The certificate must have been issued on or after 2025-10-01
+      - The certificate must be valid (parseable by OpenSSL) with proper X.509 structure
+
+   3. **ServiceEntry Configuration:**
+      - The ServiceEntry named "cluster-a-services" in cluster-b must exist in the istio-system namespace
+      - Must specify the correct resolution type: DNS or STATIC
+      - Must define proper endpoints with valid address and port specifications
+      - Must include appropriate labels: topology.istio.io/network=cluster-a
+
+   4. **PeerAuthentication Policy:**
+      - A PeerAuthentication resource must exist in the istio-system namespace
+      - Must have mTLS mode set to "STRICT" to enforce mutual TLS
+      - Must apply cluster-wide (no workload selector, applied to namespace istio-system)
+
+   5. **DestinationRule Configuration:**
+      - A DestinationRule named "cluster-a-mtls" must exist in the istio-system namespace
+      - Must target cluster-a services with host pattern "*.cluster-a.global"
+      - Must have trafficPolicy configured with tls mode set to "ISTIO_MUTUAL"
+      - Must have proper subset definitions if load balancing across multiple endpoints
+
+   6. **Cross-Cluster DNS Resolution:**
+      - ServiceEntry must properly define the hosts for cluster-a services (e.g., "*.cluster-a.global")
+      - The configuration must enable proper multi-cluster DNS resolution
+
+   7. **File Integrity:**
+      - All YAML manifests must be valid, parseable Kubernetes resources
+      - No syntax errors in any configuration files
+      - Proper indentation and structure throughout
+
+   **Working Directory:**
+   All configuration files are located in `/workspace`. You should perform all diagnostic and repair operations from this directory.
+
+author_name: Adzat
+author_email: aryanhonawar@gmail.com
+difficulty: hard
+category: kubernetes-security
+tags:
+   - istio
+   - service-mesh
+   - mtls
+   - multi-cluster
+   - certificate-rotation
+   - security
+   - kubernetes
+   - debugging
+parser_name: pytest
+max_agent_timeout_sec: 240
+max_test_timeout_sec: 240
+run_tests_in_same_shell: true
+disable_asciinema: true
+estimated_duration_sec: 2400
+expert_time_estimate_min: 60
+junior_time_estimate_min: 120

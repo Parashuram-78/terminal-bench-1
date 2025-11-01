@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-app
+  namespace: production
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+      tier: web
+  template:
+    metadata:
+      labels:
+        app: frontend
+        tier: frontend
+        version: v2
+    spec:
+      # Missing init containers completely
+      containers:
+        - name: frontend
+          image: nginx:1.21
+          ports:
+            - containerPort: 8080
+              name: wrong-port
+          env:
+            - name: CONFIG_PATH
+              value: /wrong/config/path
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: wrong-configmap
+                  key: wrong-key
+          volumeMounts:
+            - name: wrong-volume-name
+              mountPath: /wrong/path
+            - name: logs
+              mountPath: /var/log/app
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 9090
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http-wrong
+            initialDelaySeconds: 3
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: "0.5"
+              memory: "256MB"
+        - name: log-shipper
+          image: busybox:1.35
+          command: ["tail", "-f", "/logs/access.log"]
+          volumeMounts:
+            - name: log-volume
+              mountPath: /wrong/logs
+          resources:
+            requests:
+              cpu: 100
+              memory: "64M"
+            limits:
+              cpu: "200"
+              memory: 128Mi
+      volumes:
+        - name: config-volume
+          hostPath:
+            path: /tmp/config
+        - name: logs
+          persistentVolumeClaim:
+            claimName: logs-pvc
+      securityContext:
+        runAsUser: 0
+        fsGroup: 1000
+

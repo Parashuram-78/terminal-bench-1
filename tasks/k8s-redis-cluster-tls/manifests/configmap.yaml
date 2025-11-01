@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+data:
+  redis.conf: |
+    port 6379
+    tls-port 6380
+    tls-cert-file /etc/ssl/redis/tls.crt
+    tls-key-file /etc/ssl/redis/tls.key
+    requirepass redispassword
+    maxmemory 256mb
+    maxmemory-policy allkeys-lru
+

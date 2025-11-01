@@ -1,0 +1,41 @@
+Name:               database-sts
+Namespace:          production
+CreationTimestamp:  Mon, 28 Oct 2024 09:15:32 +0000
+Selector:           app=database
+Labels:             app=database
+                    tier=data
+Annotations:        <none>
+Replicas:           1 desired | 0 running | 0 ready | 1 updated | 0 total
+Update Strategy:    RollingUpdate
+  Partition:        824637758904
+Pods Status:        0 Running / 1 Waiting / 0 Succeeded / 0 Failed
+Pod Template:
+  Labels:  app=database
+  Service Account:  database-sa
+  Containers:
+   database:
+    Image:      postgres:14.9
+    Port:       5432/TCP
+    Host Port:  0/TCP
+    Environment:
+      POSTGRES_DB:        productiondb
+      POSTGRES_USER:      dbuser
+      POSTGRES_PASSWORD:  <set to the key 'password' in secret 'db-secret'> Optional: false
+    Mounts:
+      /var/lib/postgresql/data from db-storage (rw)
+  Volumes:
+   db-storage:
+    Type:       PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)
+    ClaimName:  db-storage
+    ReadOnly:   false
+Volume Claims:
+  Name:          db-storage
+  StorageClass:  fast-storage
+  Labels:        <none>
+  Annotations:   <none>
+  Capacity:      10Gi
+  Access Modes:  [ReadWriteOnce]
+Events:
+  Type     Reason        Age                 From                    Message
+  ----     ------        ----                ----                    -------
+  Warning  FailedCreate  3m (x15 over 2h)   statefulset-controller  create Pod database-sts-0: pods "database-sts-0" is forbidden: error looking up service account production/database-sa: serviceaccounts "database-sa" is forbidden: User "system:serviceaccount:production:database-sa" cannot get resource "secrets" in API group "" in the namespace "production"

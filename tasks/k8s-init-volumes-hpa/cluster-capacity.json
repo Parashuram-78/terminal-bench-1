@@ -1,0 +1,41 @@
+{
+    "cluster_name": "production-cluster",
+    "region": "us-east-1",
+    "nodes": [
+        {
+            "node_name": "worker-1",
+            "node_type": "frontend",
+            "instance_type": "m5.large",
+            "allocatable": {
+                "cpu": 3800,
+                "memory": 8053063680,
+                "pods": 29
+            }
+        },
+        {
+            "node_name": "worker-2",
+            "node_type": "frontend",
+            "instance_type": "m5.large",
+            "allocatable": {
+                "cpu": 3800,
+                "memory": 8053063680,
+                "pods": 29
+            }
+        },
+        {
+            "node_name": "worker-3",
+            "node_type": "backend",
+            "instance_type": "m5.xlarge",
+            "allocatable": {
+                "cpu": 7800,
+                "memory": 16106127360,
+                "pods": 58
+            }
+        }
+    ],
+    "cost_model": {
+        "cpu_cost_per_core_hour": 0.04,
+        "memory_cost_per_gb_hour": 0.005,
+        "currency": "USD"
+    }
+}

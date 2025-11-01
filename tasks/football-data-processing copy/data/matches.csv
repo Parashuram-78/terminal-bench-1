@@ -1,0 +1,22 @@
+Date,Stage,Home Team,Away Team,Home Score,Away Score,Venue,Version
+2024-05-01,Group,SC Zenith,Rivertown FC,2,1,Stadium,3
+2024-05-01,Group,SC Zenith,Rivertown FC,1,1,Stadium,1
+2024-05-05,Group,SC Zenith,Old Bridge United,1,0,Stadium,1
+2024-05-10,Group,SC Zenith,Metro Stars,0,1,Stadium,1
+2024-05-15,Group,SC Zenith,Northern Eagles,3,1,Stadium,1
+2024-05-20,Group,S.C. Zenith,Bay City Rangers,2,2,Stadium,1
+2024-05-06,Group,River Town FC,Old Bridge United,2,0,Stadium,1
+2024-05-11,Group,River Town FC,Metro Stars,0,1,Stadium,1
+2024-05-16,Group,River Town FC,Northern Eagles,2,0,Stadium,1
+2024-05-21,Group,River Town FC,Bay City Rngrs,1,1,Stadium,1
+2024-05-07,Group,Old Bridge United,Metro Stars,0,0,Stadium,1
+2024-05-12,Group,Old Bridge United,Northern Eagles,1,2,Stadium,1
+2024-05-17,Group,Old Bridge United,Bay City Rangers,1,1,Stadium,1
+2024-05-13,Group,Metro Stars,Northern Eagles,2,2,Stadium,1
+2024-05-18,Group,Metro Stars,Bay City Rangers,1,0,Stadium,1
+2024-05-19,Group,Northern Eagles,Bay City Rangers,0,1,Stadium,1
+2024/05/22,Group,SC Zenith,Old Bridge United,2,2,BadDate,1
+2024-05-22,Friendly,SC Zenith,Old Bridge United,2,2,Friendly,1
+2024-05-23,group,Northern Eagles,Old Bridge Utd,0,0,Lower,1
+2024-05-24,Group,Metro Stars,River Town FC,-1,0,Neg,1
+2024-05-24,Group,Metro Stars,River Town FC,1,2,Main,2

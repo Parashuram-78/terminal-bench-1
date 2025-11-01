@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db-cluster  # Wrong name - should be "database"
+  namespace: storage-ns
+  labels:
+    app: database
+    version: v1  # Extra metadata label
+spec:
+  replicas: 1  # Wrong - should be 3
+  serviceName: database-svc  # Wrong - should be "database-headless"
+  podManagementPolicy: OrderedReady  # Wrong - should be "Parallel"
+  revisionHistoryLimit: 10  # This is fine but might confuse
+  selector:
+    matchLabels:
+      app: database
+      tier: database  # CRITICAL BUG: selector cannot have tier! Only app
+      environment: production  # Another wrong label in selector
+  template:
+    metadata:
+      labels:
+        app: database  # Correct
+        environment: production  # Wrong - should not be here
+        # Missing: tier: database label
+      annotations:
+        prometheus.io/port: "9090"  # Wrong annotation
+        # Missing: prometheus.io/scrape: "true"
+    spec:
+      terminationGracePeriodSeconds: 30  # Wrong - should be 60
+      serviceAccountName: postgres-sa  # Extra field that's not required
+      containers:
+        - name: postgres
+          image: postgres:15  # Missing specific variant
+          imagePullPolicy: Always  # Not required but present
+          ports:
+            - containerPort: 5432
+              name: postgresql
+              protocol: TCP
+            - containerPort: 9090  # Extra port that shouldn't be here
+              name: metrics
+          volumeMounts:
+            - name: storage  # Wrong volume name - should be "data"
+              mountPath: /data  # Wrong path - should be /var/lib/postgresql/data
+              # Missing: subPath: pgdata
+            - name: config  # Extra volume mount that doesn't exist
+              mountPath: /etc/postgresql
+          resources:
+            requests:
+              memory: "256Mi"  # Wrong - should be 512Mi
+              cpu: "100m"  # Wrong - should be 250m
+            limits:
+              memory: "512Mi"  # Wrong - should be 1Gi
+              cpu: "200m"  # Wrong - should be 500m
+          env:
+            - name: POSTGRES_PASSWORD
+              value: "password"  # Should be removed
+            - name: POSTGRES_USER
+              value: "admin"  # Should be removed
+            - name: POSTGRES_DB
+              value: "production"  # Should be removed
+            # Missing all ConfigMap env refs
+          # Missing: readinessProbe
+          # Missing: livenessProbe
+          # Missing: securityContext
+      initContainers:
+        - name: setup  # Wrong name - should be "init-permissions"
+          image: alpine:latest  # Wrong - should contain "busybox"
+          command: ["sh", "-c", "echo setup"]  # Wrong command entirely
+          # Missing: volumeMount for data volume
+        - name: init-postgres  # Extra initContainer that shouldn't exist
+          image: postgres:15
+          command: ["sh", "-c", "echo init"]
+      # Missing: securityContext (pod-level)
+      # Missing: affinity rules
+  # Missing: updateStrategy
+  volumeClaimTemplates:
+    - metadata:
+        name: storage  # Wrong name - should be "data"
+        labels:
+          type: persistent  # Extra label
+      spec:
+        accessModes: ["ReadWriteMany"]  # Wrong - should be ReadWriteOnce
+        storageClassName: standard  # Wrong - should be "fast-ssd"
+        resources:
+          requests:
+            storage: 1Gi  # Wrong - should be 5Gi
+    - metadata:
+        name: backup  # Extra VCT that shouldn't exist
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: standard
+        resources:
+          requests:
+            storage: 10Gi

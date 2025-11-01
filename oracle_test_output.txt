@@ -1,0 +1,19 @@
+Note: No dataset specified. Defaulting to tasks/ directory.
+Starting harness run
+Run ID: 2025-10-30__23-15-21
+ Running tasks (1/1, Accuracy: 100.00%) - Last: temperature-stats-api ✓ ━ 100% …
+
+
+Results Summary:
++-------------------+---------+
+| Metric            | Value   |
++===================+=========+
+| Resolved Trials   | 1       |
++-------------------+---------+
+| Unresolved Trials | 0       |
++-------------------+---------+
+| Accuracy          | 100.00% |
++-------------------+---------+
+
+Results written to 
+/Users/ankurshukla/terminal-bench-1/runs/2025-10-30__23-15-21/results.json

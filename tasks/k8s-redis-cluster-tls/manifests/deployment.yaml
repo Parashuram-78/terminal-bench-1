@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      tier: application
+  template:
+    metadata:
+      labels:
+        tier: application
+    spec:
+      containers:
+        - name: client
+          image: redis:7.0-alpine
+          command:
+            [
+              "/bin/sh",
+              "-c",
+              "while true; do echo 'Redis password is $REDIS_PASSWORD'; sleep 15; done",
+            ]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: redis-config
+                  key: redis_pass
+

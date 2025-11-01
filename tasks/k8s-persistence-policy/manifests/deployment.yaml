@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      layer: backend
+  template:
+    metadata:
+      labels:
+        layer: backend
+    spec:
+      containers:
+        - name: backend
+          image: busybox:1.36
+          command:
+            [
+              "/bin/sh",
+              "-c",
+              "while true; do echo 'DB_PASSWORD is $DB_PASSWORD'; sleep 10; done",
+            ]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: db-config
+                  key: DB_PASS
